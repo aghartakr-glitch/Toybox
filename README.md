@@ -8,3 +8,4 @@ Small interactive sites.
 | 2 | [Type Heatmap](02-type-heatmap) — typed letters leave fading heatmaps on a dot grid | [▶ Live](https://aghartakr-glitch.github.io/Toybox/02-type-heatmap/) |
 | 3 | [Sketch Burst](03-sketch-burst) — sketch on the left, dots grow along it on the right | [▶ Live](https://aghartakr-glitch.github.io/Toybox/03-sketch-burst/) |
 | 4 | [Island Composer](04-island-composer) — pick an island on a pixel map, it becomes a graphic island | [▶ Live](https://aghartakr-glitch.github.io/Toybox/04-island-composer/) |
+| 5 | [Paper Binder](05-paper-binder) — pick paper stocks, punch shapes, bind, export a mockup PNG | [▶ Live](https://aghartakr-glitch.github.io/Toybox/05-paper-binder/) |
