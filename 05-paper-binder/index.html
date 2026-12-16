@@ -16,7 +16,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 #brand b{font-size:15px;letter-spacing:.2px}
 #brand span{color:var(--dim);font-size:11px}
 #tabs{display:flex;padding:0 6px;border-bottom:1px solid var(--ln)}
-#tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:9px 0;cursor:pointer}
+#tabs button{font-size:12px;flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:9px 0;cursor:pointer}
 #tabs button.on{color:#fff;border-color:var(--ac)}
 #tabs button:hover{color:#fff}
 #pages{flex:1;overflow:auto;padding:12px 14px 48px;scrollbar-width:thin}
@@ -358,7 +358,7 @@ const faceCache=new Map();
 function faceCached(st,color,gsm,Wp,Hp,s,nocache){
  if(nocache)return buildFace(st,color,gsm,Wp,Hp,s);
  const key=[st.id,color,gsm,Wp,Hp].join('|');let f=faceCache.get(key);
- if(!f){f=buildFace(st,color,gsm,Wp,Hp,s);faceCache.set(key,f);if(faceCache.size>6)faceCache.delete(faceCache.keys().next().value)}
+ if(!f){f=buildFace(st,color,gsm,Wp,Hp,s);faceCache.set(key,f);if(faceCache.size>14)faceCache.delete(faceCache.keys().next().value)}
  return f}
 
 /* ---------- inner artwork (visible through holes) ---------- */
@@ -422,7 +422,7 @@ const PAGE_SIZES=[['A4',210,297],['A5',148,210],['A6',105,148],['B5',176,250],['
 const FONTS=[['Georgia,"Times New Roman",serif','세리프'],['"Palatino Linotype",Palatino,"Book Antiqua",serif','팔라티노'],['"Helvetica Neue",Helvetica,Arial,sans-serif','헬베티카'],['system-ui,"Noto Sans KR","Malgun Gothic",sans-serif','시스템 산세리프'],['Impact,"Arial Black",sans-serif','헤비'],['"Courier New",monospace','모노'],['"Noto Serif KR","Batang",AppleMyungjo,serif','명조(한글)'],['"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif','고딕(한글)'],['"Brush Script MT","Segoe Script",cursive','필기']];
 const TEXT_STYLES=[['ink','잉크'],['solid','불투명 잉크'],['gold','금박'],['silver','은박'],['emboss','엠보'],['deboss','디보스'],['press','활판']];
 function newDoc(demo){
- const d={w:148,h:210,sheets:24,tilt:1.5,cover:{id:byName('코튼 콜드프레스 300g').id,color:null,gsm:null},inner:{id:byName('모조지 100g').id,color:null,gsm:null,art:demo?'pink':'none'},spine:'left',bind:demo?'thread':'none',params:{},pts:{saddle:[],side:[],ring:[],screw:[],cord:[],stitch:[]},cuts:[],texts:[],bg:{color:'#e6e6e1',tex:'flat'},shadow:1};
+ const d={w:148,h:210,sheets:24,tilt:1.5,cover:{id:byName('코튼 콜드프레스 300g').id,color:null,gsm:null},inner:{id:byName('모조지 100g').id,color:null,gsm:null,art:demo?'pink':'none'},spine:'left',bind:demo?'thread':'none',params:{},pts:{saddle:[],side:[],ring:[],screw:[],cord:[],stitch:[]},cuts:[],texts:[],bg:{color:'#e6e6e1',tex:'flat'},shadow:1,layers:[]};
  if(demo){
   const W=d.w,H=d.h,P=[[.62,.1,22],[.3,.17,24],[.72,.26,22],[.27,.33,23],[.5,.38,22],[.68,.44,24],[.42,.52,22],[.28,.64,24],[.5,.62,18],[.72,.68,22],[.32,.78,24],[.62,.84,16]];
   P.forEach(([fx,fy,sz],i)=>d.cuts.push({sh:'circle',x:+(fx*W).toFixed(1),y:+(fy*H).toFixed(1),w:sz*.8,h:sz*.8,rot:0,thru:false}));
@@ -436,6 +436,8 @@ function commit(){const s=snap();if(hist[hi]===s)return;hist=hist.slice(0,hi+1);
 function restore(){doc=JSON.parse(hist[hi]);sel=null;rebuildUI();touch()}
 const undo=()=>{if(hi>0){hi--;restore()}},redo=()=>{if(hi<hist.length-1){hi++;restore()}};
 
+function spec(t){return /^L\d+$/.test(t)?doc.layers[+t.slice(1)]:doc[t]}
+function layerRect(l){const a=toVis(0,l.pos),b=toVis(l.depth,l.pos+l.len);return{x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])}}
 /* =====================================================================
    spine geometry.  local frame: x = depth into the page, y = along spine
    ===================================================================== */
@@ -580,11 +582,12 @@ let DPR=1,CW=100,CH=100,needR=true,needO=true,sel=null,hover=null;
 const V={k:1,px:0,py:0};
 const touch=()=>{needR=true;needO=true;updInfo()};
 function layerT(){const c=ST[doc.cover.id],i=ST[doc.inner.id],tc=thickOf(c,gsmOf(doc.cover)),ti=thickOf(i,gsmOf(doc.inner))*doc.sheets;return{c:tc,i:ti,b:tc,total:tc*2+ti}}
+function layerOverflow(e){const W=doc.w,H=doc.h;for(const l of doc.layers){const r=layerRect(l);e.l=Math.max(e.l,-r.x+6);e.t=Math.max(e.t,-r.y+6);e.r=Math.max(e.r,r.x+r.w-W+6);e.b=Math.max(e.b,r.y+r.h-H+6)}return e}
 function extras(){const P=params(doc.bind),e={l:6,r:6,t:6,b:6},side={left:'l',right:'r',top:'t',bottom:'b'}[doc.spine];let o=6;
  switch(doc.bind){case'spiral':case'twin':o=P.D*.7+6;break;case'ring':o=P.D+10;break;case'cord':o=P.tail+6;break;case'thread':o=8;break}
  e[side]=o;
  if(doc.bind==='thread'&&P.style==='stab'&&P.tail>0){const k={left:'b',right:'t',top:'l',bottom:'r'}[doc.spine];e[k]=Math.max(e[k],P.tail+8)}
- return e}
+ return layerOverflow(e)}
 function layout(w,hh,fit){
  w=w||CW;hh=hh||CH;const ex=extras(),T=layerT(),Em=T.total*doc.tilt*.85;
  const bw=doc.w+ex.l+ex.r+Em,bh=doc.h+ex.t+ex.b+Em,pad=44*DPR;
@@ -643,24 +646,25 @@ function printText(g,t,s,Wp,Hp,paper){
  }}
 
 /* ---------- compose a face with cuts + prints ---------- */
-function composeFace(kind,Wp,Hp,s,T,nocache){
- const sp=doc[kind],st=ST[sp.id],color=colOf(sp),gsm=gsmOf(sp);
+function composeFace(kind,Wp,Hp,s,T,nocache,lay){
+ const sp=lay?lay.l:doc[kind],ox=lay?lay.r.x:0,oy=lay?lay.r.y:0,st=ST[sp.id],color=colOf(sp),gsm=gsmOf(sp);
  const base=faceCached(st,color,gsm,Wp,Hp,s,nocache),c=tmp(kind,Wp,Hp),g=c.getContext('2d');
  g.drawImage(base,0,0);
- if(kind==='inner'){const art=getArt(sp.art);if(art){const k=Math.max(Wp/art.width,Hp/art.height);g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.94;g.drawImage(art,(Wp-art.width*k)/2,(Hp-art.height*k)/2,art.width*k,art.height*k);g.restore();g.save();overlayTex(g,st,Wp,Hp,s,gsm,.55);g.restore()}}
+ if((kind==='inner'||lay)&&sp.art&&sp.art!=='none'){const art=getArt(sp.art);if(art){const k=Math.max(Wp/art.width,Hp/art.height);g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.94;g.drawImage(art,(Wp-art.width*k)/2,(Hp-art.height*k)/2,art.width*k,art.height*k);g.restore();g.save();overlayTex(g,st,Wp,Hp,s,gsm,.55);g.restore()}}
  // spine fold shading
  const b=BIND[doc.bind];
  if(kind==='cover'&&b&&b.shade==='fold'){const info=spineInfo();g.save();g.setTransform(s,0,0,s,0,0);g.translate(info.ox,info.oy);g.rotate(info.ang);const lg=g.createLinearGradient(0,0,7,0);lg.addColorStop(0,'rgba(20,15,10,.22)');lg.addColorStop(.12,'rgba(255,255,255,.12)');lg.addColorStop(.35,'rgba(20,15,10,.07)');lg.addColorStop(1,'rgba(20,15,10,0)');g.fillStyle=lg;g.fillRect(0,0,7,info.L);g.restore()}
  // printed texts
- for(const t of doc.texts)if((t.layer||'cover')===kind)printText(g,t,s,Wp,Hp,color);
+ for(const t of doc.texts)if((t.layer||'cover')===kind)printText(g,lay?Object.assign({},t,{x:t.x-ox,y:t.y-oy}):t,s,Wp,Hp,color);
  // thread needle holes
  if(kind==='cover'&&doc.bind==='stitch'){/* drawn by stitchDraw */}
  // cuts
- const cuts=doc.cuts.filter(ct=>kind==='cover'||ct.thru).concat(bindCuts());
+ const cuts=(lay?doc.cuts.filter(ct=>ct.L===lay.i+1||(!ct.L&&ct.thru)):doc.cuts.filter(ct=>!ct.L&&(kind==='cover'||ct.thru))).concat(bindCuts());
  const wpx=clamp(thickOf(st,gsm)*s*.9*doc.tilt,.9*s/3,9);
  const wall=shade(color,-.1);
- for(const ct of cuts){const p=cutPath(ct,s,0,0);g.save();g.clip(p);g.fillStyle=wall;g.fillRect(0,0,Wp,Hp);g.globalCompositeOperation='destination-out';g.fill(cutPath(ct,s,wpx,wpx));g.restore()}
- g.save();g.globalCompositeOperation='source-atop';g.lineWidth=Math.max(.8,s/3.5);g.strokeStyle='rgba(30,20,10,.14)';for(const ct of cuts)g.stroke(cutPath(ct,s,0,0));g.restore();
+ const cx0=-ox*s,cy0=-oy*s;
+ for(const ct of cuts){const p=cutPath(ct,s,cx0,cy0);g.save();g.clip(p);g.fillStyle=wall;g.fillRect(0,0,Wp,Hp);g.globalCompositeOperation='destination-out';g.fill(cutPath(ct,s,cx0+wpx,cy0+wpx));g.restore()}
+ g.save();g.globalCompositeOperation='source-atop';g.lineWidth=Math.max(.8,s/3.5);g.strokeStyle='rgba(30,20,10,.14)';for(const ct of cuts)g.stroke(cutPath(ct,s,cx0,cy0));g.restore();
  return c}
 
 /* ---------- full scene ---------- */
@@ -680,6 +684,14 @@ function renderScene(g,w,hh,L,opt){
  const cover=composeFace('cover',Wp,Hp,s,T,opt.nocache),opC=opOf(ST[doc.cover.id],gsmOf(doc.cover));
  if(opC<.97){const bl=tmp('blur',w,hh),bg=bl.getContext('2d');bg.filter=`blur(${2.2*u}px)`;bg.drawImage(g.canvas,0,0);bg.filter='none';bg.globalCompositeOperation='destination-in';bg.drawImage(cover,L.ox,L.oy);g.drawImage(bl,0,0)}
  g.save();g.shadowColor=`rgba(26,18,8,${.34*sh})`;g.shadowBlur=2.6*u;g.shadowOffsetX=1.1*u;g.shadowOffsetY=1.6*u;g.drawImage(cover,L.ox,L.oy);g.restore();
+ doc.layers.forEach((l,i)=>{
+  const r=layerRect(l),Wl=Math.round(r.w*s),Hl=Math.round(r.h*s);if(Wl<2||Hl<2)return;
+  const st=ST[l.id],e=clamp(thickOf(st,gsmOf(l))*(l.count||1)*s*doc.tilt*.85,.5*u,40*u),X=L.ox+Math.round(r.x*s),Y=L.oy+Math.round(r.y*s),col=colOf(l);
+  g.save();g.shadowColor=`rgba(26,18,8,${.34*sh})`;g.shadowBlur=3.4*u+e*.3;g.shadowOffsetX=1.4*u+e*.3;g.shadowOffsetY=2*u+e*.4;
+  g.fillStyle=shade(col,-.16);g.beginPath();g.moveTo(X+Wl,Y);g.lineTo(X+Wl+e,Y+e);g.lineTo(X+Wl+e,Y+Hl+e);g.lineTo(X+e,Y+Hl+e);g.lineTo(X,Y+Hl);g.lineTo(X+Wl,Y+Hl);g.closePath();g.fill();g.restore();
+  if((l.count||1)>1&&e>3){g.save();g.strokeStyle='rgba(0,0,0,.12)';g.lineWidth=Math.max(.6,s/5);const n=Math.min(l.count,Math.floor(e/1.2));for(let k=1;k<n;k++){const t=e*k/n;g.beginPath();g.moveTo(X+Wl+t,Y+t);g.lineTo(X+Wl+t,Y+Hl+t);g.moveTo(X+t,Y+Hl+t);g.lineTo(X+Wl+t,Y+Hl+t);g.stroke()}g.restore()}
+  const face=composeFace('S'+i,Wl,Hl,s,T,opt.nocache,{l,r,i});
+  g.save();g.shadowColor=`rgba(26,18,8,${.3*sh})`;g.shadowBlur=2.2*u;g.shadowOffsetX=.9*u;g.shadowOffsetY=1.3*u;g.drawImage(face,X,Y);g.restore()});
  hwPass(g,L,'front');
  g.restore()}
 
@@ -711,7 +723,7 @@ function drawOverlay(){
 function ghostCut(c){og.save();og.fillStyle='rgba(255,90,43,.12)';const p=cutPath(c,1,0,0);og.fill(p);og.stroke(p);og.restore()}
 function textBox(t){const g=hitCtx;g.font=`${t.wt} 100px ${t.font}`;const lines=String(t.t).split('\n');let w=0;for(const l of lines)w=Math.max(w,g.measureText(l).width);const k=t.size/100;return{x:t.x,y:t.y,w:w*k+t.ls*Math.max(...lines.map(l=>l.length))+2,h:lines.length*t.size*1.18,rot:t.rot||0}}
 function inText(t,x,y){const b=textBox(t),a=-(b.rot||0)*Math.PI/180,dx=x-b.x,dy=y-b.y,rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(rx)<=b.w/2+1&&Math.abs(ry)<=b.h/2+1}
-function makeCut(x,y){return{sh:cutDef.sh,x:+x.toFixed(2),y:+y.toFixed(2),w:cutDef.w,h:cutDef.w*cutDef.ratio,rot:cutDef.rot,thru:cutDef.thru}}
+function makeCut(x,y){return{L:cutDef.L||0,sh:cutDef.sh,x:+x.toFixed(2),y:+y.toFixed(2),w:cutDef.w,h:cutDef.w*cutDef.ratio,rot:cutDef.rot,thru:cutDef.thru}}
 function placeItem(x,y){const b=BIND[doc.bind];if(!b)return null;if(b.place==='s'){const[,s]=toSp(x,y),L=spineInfo().L,pad=doc.bind==='saddle'?params('saddle').crown/2+3:6;return{s:+clamp(s,pad,L-pad).toFixed(1)}}if(b.place==='xy'){const P=params('side'),t=tang(),a=Math.atan2(t[1],t[0])*180/Math.PI+P.ang;return{x:+x.toFixed(1),y:+y.toFixed(1),a:Math.round(a)}}return null}
 
 /* =====================================================================
@@ -761,7 +773,7 @@ oc.addEventListener('pointermove',e=>{
 });
 oc.addEventListener('pointerup',e=>{
  if(!drag)return;const d=drag;drag=null;const p=mm(e);
- if(d.k==='stamp'){doc.cuts.push(d.c);sel=null;commit();touch()}
+ if(d.k==='stamp'){doc.cuts.push(d.c);sel=null;commit();touch();if(activeTab==='cut')BUILD.cut()}
  else if(d.k==='free'){if(d.pts.length>3){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;d.pts.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});const w=Math.max(x1-x0,1),hh=Math.max(y1-y0,1),cx=(x0+x1)/2,cy=(y0+y1)/2;doc.cuts.push({sh:'free',x:+cx.toFixed(2),y:+cy.toFixed(2),w:+w.toFixed(2),h:+hh.toFixed(2),rot:0,thru:cutDef.thru,pts:d.pts.map(q=>[+((q[0]-cx)/w).toFixed(3),+((q[1]-cy)/hh).toFixed(3)])});sel=null;commit();touch()}needO=true}
  else if(d.k==='stitch'){let len=0;for(let i=1;i<d.pts.length;i++)len+=Math.hypot(d.pts[i][0]-d.pts[i-1][0],d.pts[i][1]-d.pts[i-1][1]);if(len>4){const P=params('stitch');doc.pts.stitch.push({style:P.style,len:P.len,w:P.w,color:P.color,pts:smooth(d.pts)});commit()}touch()}
  else if(d.k==='move'||d.k==='hwmove'){if(d.changed||d.k==='hwmove')commit();if(d.k==='hwmove')rebuildUI()}
@@ -796,7 +808,7 @@ function sec(title,right,...kids){return h('div',{class:'sec'},h('h4',null,title
 function btn(label,fn,cls){return h('button',{class:'btn '+(cls||''),onclick:fn},label)}
 
 /* ---------- tabs ---------- */
-const TABS=[['paper','종이'],['size','크기'],['bind','제본'],['cut','타공'],['text','글자'],['out','배경·저장']];
+const TABS=[['paper','종이'],['size','크기'],['layers','겹치기'],['bind','제본'],['cut','타공'],['text','글자'],['out','저장']];
 const tabsEl=$('#tabs'),pagesEl=$('#pages'),pg={};
 TABS.forEach(([id,l])=>{tabsEl.append(h('button',{'data-t':id,onclick:()=>setTab(id)},l));pg[id]=h('div',{id:'p-'+id,hidden:true});pagesEl.append(pg[id])});
 const BUILD={};
@@ -812,8 +824,9 @@ function thumb(st){if(thumbMemo[st.id])return thumbMemo[st.id];const W=192,Hh=12
  g.drawImage(buildFace(st,st.color,st.gsm,W,Hh,4.4),0,0);return thumbMemo[st.id]=c}
 let hsvS={h:0,s:0,v:1};
 BUILD.paper=function(){
- const P=pg.paper;P.innerHTML='';const tgt=paperTarget,sp=doc[tgt],st=ST[sp.id],gsm=gsmOf(sp),col=colOf(sp);
- P.append(sec('편집 대상',null,seg([['cover','표지'],['inner','속지']],tgt,v=>{paperTarget=v;BUILD.paper()})));
+ if(paperTarget[0]==='L'&&!doc.layers[+paperTarget.slice(1)])paperTarget='cover';
+ const P=pg.paper;P.innerHTML='';const tgt=paperTarget,sp=spec(tgt),st=ST[sp.id],gsm=gsmOf(sp),col=colOf(sp);
+ P.append(sec('편집 대상',null,seg([['cover','표지'],['inner','속지']].concat(doc.layers.map((l,i)=>['L'+i,'겹 '+(i+1)])),tgt,v=>{paperTarget=v;BUILD.paper()})));
  const t=thickOf(st,gsm);
  P.append(h('div',{class:'card'},h('b',null,st.name+(sp.gsm?` → ${gsm}g`:'')),h('div',{class:'m'},`${gsm} g/㎡ · 두께 ${t.toFixed(3)} mm · ${CATS.find(c=>c[0]===st.cat)[1]}${st.op?` · 투과 ${Math.round((1-opOf(st,gsm))*100)}%`:''}`)));
  P.append(sec('종이 종류',`${ST.length}종`,h('div',{class:'chips',id:'catchips'}),h('div',{style:'height:7px'}),h('input',{type:'text',placeholder:'검색 (예: 아트, 한지, 300g)',value:query,oninput:e=>{query=e.target.value;fillGrid()}}),h('div',{style:'height:8px'}),h('div',{class:'grid',id:'stockgrid'})));
@@ -821,7 +834,7 @@ BUILD.paper=function(){
  fillGrid();
  P.append(sec('색상',null,colorUI(tgt)));
  const lo=Math.max(15,Math.round(st.gsm*.4)),hi2=Math.min(1500,Math.round(st.gsm*3));
- P.append(sec('무게(두께)',null,range({label:'평량',min:lo,max:hi2,step:1,get:()=>gsmOf(doc[tgt]),set:v=>{doc[tgt].gsm=v===st.gsm?null:v},fmt:v=>`${v} g/㎡ · ${thickOf(st,v).toFixed(3)} mm`,after:()=>BUILD.paper()})));
+ P.append(sec('무게(두께)',null,range({label:'평량',min:lo,max:hi2,step:1,get:()=>gsmOf(spec(tgt)),set:v=>{spec(tgt).gsm=v===st.gsm?null:v},fmt:v=>`${v} g/㎡ · ${thickOf(st,v).toFixed(3)} mm`,after:()=>BUILD.paper()})));
  if(tgt==='inner'){
   P.append(sec('속지 장수',null,range({label:'장 (1장 = 앞뒤 2쪽)',min:1,max:200,step:1,get:()=>doc.sheets,set:v=>doc.sheets=v,fmt:v=>`${v}장 · 총 ${(thickOf(ST[doc.inner.id],gsmOf(doc.inner))*v).toFixed(1)}mm`})));
   const ag=h('div',{class:'grid g4'});for(const[k,l]of ARTS){if(k==='upload')continue;const c=cv(60,40),g=c.getContext('2d'),a=getArt(k);if(a){g.drawImage(a,0,0,a.width,a.width*40/60,0,0,60,40)}else{g.fillStyle='#f4f4f0';g.fillRect(0,0,60,40)}ag.append(h('button',{class:'sw'+(doc.inner.art===k?' on':''),title:l,onclick:()=>{doc.inner.art=k;touch();commit();BUILD.paper()}},c,h('span',{style:'min-height:0;padding:2px 4px;font-size:10px'},l)))}
@@ -829,30 +842,30 @@ BUILD.paper=function(){
   P.append(sec('속지 인쇄 이미지','구멍 너머로 보여요',ag,h('div',{style:'height:7px'}),btn('내 이미지 올리기…',()=>fi.click(),'sm'),fi))}
  P.append(h('p',{class:'note'},'종이의 평량(g/㎡)·벌크(두께 계수)는 일반적으로 알려진 대표값으로 시뮬레이션한 것이며, 특정 제지사의 규격표 값이 아닙니다. 두께(mm) = 평량 × 벌크 ÷ 1000.'))}
 function fillGrid(){
- const grid=$('#stockgrid');if(!grid)return;grid.innerHTML='';const tgt=paperTarget,cur=doc[tgt].id,q=query.trim().toLowerCase();
+ const grid=$('#stockgrid');if(!grid)return;grid.innerHTML='';const tgt=paperTarget,cur=spec(tgt).id,q=query.trim().toLowerCase();
  const list=ST.filter(s=>(catSel==='all'||s.cat===catSel)&&(!q||s.name.toLowerCase().includes(q)||String(s.gsm)===q.replace(/g$/,'')));
  if(!list.length){grid.append(h('div',{class:'note',style:'grid-column:1/-1'},'검색 결과가 없어요.'));return}
  const run=++fillGrid.tok;let i=0;
  const step=()=>{if(run!==fillGrid.tok)return;for(let n=0;n<8&&i<list.length;n++,i++){const st=list[i],c=cv(192,128);c.getContext('2d').drawImage(thumb(st),0,0);
-   grid.append(h('button',{class:'sw'+(st.id===cur?' on':''),title:`${st.name} · ${st.gsm}g`,onclick:()=>{doc[tgt]=Object.assign(doc[tgt],{id:st.id,color:null,gsm:null});touch();commit();BUILD.paper()}},c,h('span',null,st.name)))}
+   grid.append(h('button',{class:'sw'+(st.id===cur?' on':''),title:`${st.name} · ${st.gsm}g`,onclick:()=>{Object.assign(spec(tgt),{id:st.id,color:null,gsm:null});touch();commit();BUILD.paper()}},c,h('span',null,st.name)))}
   if(i<list.length)setTimeout(step,0)};step()}
 fillGrid.tok=0;
 function colorUI(tgt){
- const cur=colOf(doc[tgt]);hsvS=hex2hsv(cur);
+ const cur=colOf(spec(tgt));hsvS=hex2hsv(cur);
  const wrap=h('div',{id:'wheelbox'}),wheel=h('div',{id:'wheel'}),cvw=h('canvas',{width:264,height:264}),dot=h('i'),g=cvw.getContext('2d'),id=g.createImageData(264,264);
  for(let y=0;y<264;y++)for(let x=0;x<264;x++){const dx=x-131.5,dy=y-131.5,r=Math.hypot(dx,dy)/132,o=(y*264+x)*4;if(r>1){id.data[o+3]=0;continue}const a=((Math.atan2(dy,dx)/TAU)+1)%1,rgb=hex2rgb(hsv2hex(a,r,1));id.data[o]=rgb[0];id.data[o+1]=rgb[1];id.data[o+2]=rgb[2];id.data[o+3]=255}
  g.putImageData(id,0,0);wheel.append(cvw,dot);
  const hexIn=h('input',{type:'text',value:cur,maxlength:7}),vIn=h('input',{type:'range',min:0,max:100,value:Math.round(hsvS.v*100)}),sw=h('div',{style:`height:30px;border-radius:6px;background:${cur};border:1px solid var(--ln)`});
  const place=()=>{const a=hsvS.h*TAU,r=hsvS.s*66;dot.style.left=(66+Math.cos(a)*r)+'px';dot.style.top=(66+Math.sin(a)*r)+'px';vIn.style.background=`linear-gradient(90deg,#000,${hsv2hex(hsvS.h,hsvS.s,1)})`};
- const apply=(fin)=>{const c=hsv2hex(hsvS.h,hsvS.s,hsvS.v);doc[tgt].color=c;hexIn.value=c;sw.style.background=c;place();touch();if(fin)commit()};
+ const apply=(fin)=>{const c=hsv2hex(hsvS.h,hsvS.s,hsvS.v);spec(tgt).color=c;hexIn.value=c;sw.style.background=c;place();touch();if(fin)commit()};
  const pick=e=>{const r=wheel.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;hsvS.h=((Math.atan2(y,x)/TAU)+1)%1;hsvS.s=Math.min(1,Math.hypot(x,y));apply(false)};
  let dn=false;wheel.addEventListener('pointerdown',e=>{dn=true;wheel.setPointerCapture(e.pointerId);pick(e)});wheel.addEventListener('pointermove',e=>{if(dn)pick(e)});wheel.addEventListener('pointerup',()=>{if(dn){dn=false;commit()}});
  vIn.addEventListener('input',()=>{hsvS.v=vIn.value/100;apply(false)});vIn.addEventListener('change',()=>commit());
  hexIn.addEventListener('change',()=>{let v=hexIn.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{6}$/i.test(v)){hsvS=hex2hsv(v);vIn.value=Math.round(hsvS.v*100);apply(true)}});
  place();
  const presets=[['#ffffff'],['#f6f0dd'],['#e9e2cf'],['#b98a56'],['#d83b2f'],['#ee7b2b'],['#f2c53d'],['#3f9b5b'],['#2c4fb0'],['#8a74c9'],['#ec9ab1'],['#1b1b1d']];
- wrap.append(wheel,h('div',{style:'flex:1;min-width:0'},h('div',{class:'l',style:'color:var(--dim);font-size:12px;margin-bottom:2px'},'밝기'),vIn,h('div',{style:'height:6px'}),sw,h('div',{style:'height:6px'}),hexIn,h('div',{style:'height:6px'}),btn('원래 색으로',()=>{doc[tgt].color=null;touch();commit();BUILD.paper()},'sm')));
- return h('div',null,wrap,h('div',{style:'height:8px'}),swatches(presets,'',c=>{hsvS=hex2hsv(c);doc[tgt].color=c;touch();commit();BUILD.paper()}))}
+ wrap.append(wheel,h('div',{style:'flex:1;min-width:0'},h('div',{class:'l',style:'color:var(--dim);font-size:12px;margin-bottom:2px'},'밝기'),vIn,h('div',{style:'height:6px'}),sw,h('div',{style:'height:6px'}),hexIn,h('div',{style:'height:6px'}),btn('원래 색으로',()=>{spec(tgt).color=null;touch();commit();BUILD.paper()},'sm')));
+ return h('div',null,wrap,h('div',{style:'height:8px'}),swatches(presets,'',c=>{hsvS=hex2hsv(c);spec(tgt).color=c;touch();commit();BUILD.paper()}))}
 
 /* ---------- size tab ---------- */
 BUILD.size=function(){
@@ -863,6 +876,34 @@ BUILD.size=function(){
  P.append(sec('직접 입력 (mm)',null,h('div',{class:'row'},num('가로','w'),num('세로','h'),h('div',{style:'padding-top:16px'},btn('↺ 가로/세로',()=>{[doc.w,doc.h]=[doc.h,doc.w];touch();commit();BUILD.size()},'sm')))));
  P.append(sec('두께 표현',null,range({label:'두께 강조 배율',min:.5,max:4,step:.1,get:()=>doc.tilt,set:v=>doc.tilt=v,fmt:v=>'×'+v.toFixed(1)}),h('p',{class:'note'},'실제 두께(mm)에 곱해 화면에서 보이는 책등 두께를 과장해요. ×1.0이 실제 비율, 얇은 책자는 높여서 보세요.')));
  const T=layerT();P.append(h('div',{class:'card'},h('b',null,'책 전체 두께'),h('div',{class:'m'},`표지 2장 ${(T.c*2).toFixed(2)}mm + 속지 ${doc.sheets}장 ${T.i.toFixed(2)}mm = ${T.total.toFixed(2)}mm`)))}
+
+/* ---------- layers tab ---------- */
+let selLayer=0;
+function newLayer(base){const info=spineInfo(),pd=base?base.depth:info.D,pl=base?base.len:info.L,pp=base?base.pos:0,nd=pd*.8,nl=pl*.8;
+ const pool=ST.filter(x=>x.cat==='color'&&x.gsm===250),pick=pool[(doc.layers.length+1)%pool.length]||ST[0];
+ return{id:pick.id,color:null,gsm:null,depth:+nd.toFixed(1),len:+nl.toFixed(1),pos:+(pp+(pl-nl)/2).toFixed(1),count:1,art:'none'}}
+BUILD.layers=function(){
+ const P=pg.layers;P.innerHTML='';const info=spineInfo();selLayer=clamp(selLayer,0,Math.max(0,doc.layers.length-1));
+ P.append(h('div',{class:'hintbox'},'본체(표지) 위에 크기가 다른 종이를 겹겹이 올려요. 위에서 보는 쪽이 맨 위, 제본 구멍과 끈은 모든 겹을 관통해요. 깊이는 스파인에서 안쪽으로, 길이는 스파인을 따라 잰 값이에요.'));
+ const chips=h('div');doc.layers.forEach((l,i)=>chips.append(h('span',{class:'chip'+(i===selLayer?' on':''),onclick:()=>{selLayer=i;BUILD.layers()}},`겹 ${i+1} · ${ST[l.id].name.slice(0,9)}`)));
+ chips.append(btn('+ 겹 추가',()=>{doc.layers.push(newLayer(doc.layers[doc.layers.length-1]));selLayer=doc.layers.length-1;touch();commit();BUILD.layers()},'sm'));
+ P.append(sec('겹 목록',`${doc.layers.length}장`,chips));
+ P.append(h('div',{class:'row',style:'margin-bottom:12px'},btn('계단식 3겹 예시',()=>{
+  const c=n=>ST.find(x=>x.name===n).id;doc.cover=Object.assign(doc.cover,{id:c('컬러 보드 오렌지 250g'),color:null,gsm:null});doc.w=118;doc.h=190;doc.spine='left';doc.cuts=[];doc.texts=[];
+  doc.layers=[{id:c('컬러 보드 하늘 250g'),color:null,gsm:null,depth:96,len:150,pos:19,count:1,art:'none'},{id:c('컬러 보드 살구 250g'),color:null,gsm:null,depth:66,len:104,pos:42,count:1,art:'none'}];
+  doc.bind='cord';doc.params.cord={style:'tie',color:'#2f9e6a',color2:'#7fd6c0',w:2.6,m:8,tail:26};doc.pts.cord=[{s:78},{s:112}];
+  selLayer=0;V.k=1;V.px=V.py=0;touch();commit();BUILD.layers()},'sm'),btn('모두 지우기',()=>{doc.layers=[];touch();commit();BUILD.layers()},'sm')));
+ const l=doc.layers[selLayer];
+ if(!l){P.append(h('p',{class:'note'},'“+ 겹 추가”를 누르면 한 단계 작은 종이가 올라가요.'));return}
+ const st=ST[l.id];
+ P.append(h('div',{class:'card'},h('b',null,`겹 ${selLayer+1}: ${st.name}`),h('div',{class:'m'},`${gsmOf(l)}g · 한 장 ${thickOf(st,gsmOf(l)).toFixed(2)}mm × ${l.count||1}장`),h('div',{style:'height:6px'}),btn('이 겹의 종이·색 고르기 →',()=>{paperTarget='L'+selLayer;setTab('paper')},'sm')));
+ P.append(sec('크기·위치',null,
+  range({label:'깊이 (스파인 → 바깥)',min:10,max:Math.round(info.D*1.5),step:.5,u:'mm',get:()=>l.depth,set:v=>l.depth=v}),
+  range({label:'길이 (스파인 방향)',min:10,max:Math.round(info.L*1.5),step:.5,u:'mm',get:()=>l.len,set:v=>l.len=v}),
+  range({label:'스파인 방향 위치',min:-Math.round(info.L*.5),max:Math.round(info.L*1.2),step:.5,u:'mm',get:()=>l.pos,set:v=>l.pos=v}),
+  range({label:'장수 (두께)',min:1,max:60,step:1,u:'장',get:()=>l.count||1,set:v=>l.count=v}),
+  h('div',{class:'row'},btn('가운데 맞춤',()=>{l.pos=+((info.L-l.len)/2).toFixed(1);touch();commit();BUILD.layers()},'sm'),btn('위로 ▲',()=>{if(selLayer<doc.layers.length-1){[doc.layers[selLayer],doc.layers[selLayer+1]]=[doc.layers[selLayer+1],doc.layers[selLayer]];selLayer++;touch();commit();BUILD.layers()}},'sm'),btn('아래로 ▼',()=>{if(selLayer>0){[doc.layers[selLayer],doc.layers[selLayer-1]]=[doc.layers[selLayer-1],doc.layers[selLayer]];selLayer--;touch();commit();BUILD.layers()}},'sm'),btn('삭제',()=>{doc.layers.splice(selLayer,1);selLayer=Math.max(0,selLayer-1);touch();commit();BUILD.layers()},'sm'))));
+ P.append(h('p',{class:'note'},'타공 탭에서 “뚫을 종이”를 겹으로 바꾸면 그 겹에만 구멍이 뚫려요. 글자도 글자 탭에서 겹을 골라 인쇄할 수 있어요.'))}
 
 /* ---------- bind tab ---------- */
 BUILD.bind=function(){
@@ -892,12 +933,13 @@ BUILD.cut=function(){
  const grid=h('div',{class:'grid g6'});for(const[k,l]of SHAPES){const cn=cv(56,56),g=cn.getContext('2d');g.translate(28,28);if(k==='free'){g.strokeStyle='#ddd';g.lineWidth=2;g.beginPath();g.moveTo(-18,8);g.bezierCurveTo(-20,-24,6,-22,8,-6);g.bezierCurveTo(10,8,22,-4,16,14);g.stroke()}else{g.fillStyle='#ddd';const p=new Path2D();p.addPath(unitShape(k),new DOMMatrix().scaleSelf(38,38));g.fill(p)}
   grid.append(h('button',{class:'shp'+(cutDef.sh===k?' on':''),title:l,onclick:()=>{cutDef.sh=k;if(c&&k!=='free'){c.sh=k;delete c.pts;commit()}touch();BUILD.cut()}},cn))}
  P.append(sec('모양',null,grid));
+ cutDef.L=cutDef.L||0;
  const w=v=>{cutDef.w=v;const t=cutTarget();if(t){const r=t.h/t.w;t.w=v;t.h=v*r}};
  P.append(sec(c?'선택한 타공 편집':'새 타공 기본값 (기존 구멍을 고치려면 “선택·이동” 도구)',null,
   range({label:'크기',min:2,max:140,step:.5,u:'mm',get:()=>cutDef.w,set:w}),
   range({label:'가로세로 비율',min:.3,max:3,step:.05,get:()=>cutDef.ratio,set:v=>{cutDef.ratio=v;const t=cutTarget();if(t)t.h=t.w*v},fmt:v=>v.toFixed(2)}),
   range({label:'회전',min:-180,max:180,step:1,u:'°',get:()=>cutDef.rot,set:v=>{cutDef.rot=v;const t=cutTarget();if(t)t.rot=v}}),
-  h('div',{class:'ctl'},h('div',{class:'l'},h('span',null,'뚫는 범위')),seg([[0,'표지만 (속지 보임)'],[1,'전체 관통']],cutDef.thru?1:0,v=>{cutDef.thru=!!v;const t=cutTarget();if(t)t.thru=!!v;touch();commit();BUILD.cut()}))));
+  h('div',{class:'ctl'},h('div',{class:'l'},h('span',null,'뚫을 종이')),seg([[0,'본체']].concat(doc.layers.map((l,i)=>[i+1,'겹 '+(i+1)])),cutDef.L||0,v=>{cutDef.L=+v;const t=cutTarget();if(t)t.L=+v;touch();commit();BUILD.cut()})),h('div',{class:'ctl'},h('div',{class:'l'},h('span',null,'뚫는 범위(본체)')),seg([[0,'표지만 (속지 보임)'],[1,'전체 관통']],cutDef.thru?1:0,v=>{cutDef.thru=!!v;const t=cutTarget();if(t)t.thru=!!v;touch();commit();BUILD.cut()}))));
  P.append(h('div',{class:'row',style:'margin-bottom:10px'},btn('흩뿌리기',()=>scatter(),'sm'),c?btn('선택 삭제',()=>delItem(sel),'sm'):null,btn('타공 모두 지우기',()=>{doc.cuts=[];sel=null;touch();commit();BUILD.cut()},'sm')));
  P.append(h('div',{class:'hintbox'},'표지를 클릭하면 선택한 모양으로 구멍이 뚫려요. 클릭한 채 드래그하면 중심에서 늘려 크기를 정해요. “자유 오리기”는 선을 그려 닫으면 그 모양으로 잘려요. 우클릭 또는 Alt+클릭으로 삭제, 상단 “선택” 도구로 이동할 수 있어요.'));
  P.append(h('p',{class:'note'},`현재 ${doc.cuts.length}개 · 표지만 뚫으면 속지 인쇄가, 전체 관통이면 바닥(배경)이 구멍으로 보여요.`))}
@@ -913,7 +955,7 @@ BUILD.text=function(){
  if(!t){P.append(h('div',{class:'hintbox'},'글자를 추가하거나, 캔버스에서 “선택” 도구로 글자를 눌러 고르세요. 드래그로 이동해요.'));return}
  const ta=h('textarea',{value:t.t});ta.value=t.t;ta.addEventListener('input',()=>{t.t=ta.value;touch()});ta.addEventListener('change',()=>{commit();BUILD.text()});
  P.append(sec('내용',null,ta));
- P.append(sec('인쇄 방식',null,seg(TEXT_STYLES,t.st,v=>{t.st=v;touch();commit();BUILD.text()}),h('div',{style:'height:6px'}),seg([['cover','표지에'],['inner','속지에(비침)']],t.layer||'cover',v=>{t.layer=v;touch();commit();BUILD.text()})));
+ P.append(sec('인쇄 방식',null,seg(TEXT_STYLES,t.st,v=>{t.st=v;touch();commit();BUILD.text()}),h('div',{style:'height:6px'}),seg([['cover','표지에'],['inner','속지에(비침)']].concat(doc.layers.map((l,i)=>['S'+i,'겹 '+(i+1)])),t.layer||'cover',v=>{t.layer=v;touch();commit();BUILD.text()})));
  P.append(sec('서체',null,selectBox({label:'폰트',opts:FONTS.map(f=>[f[0],f[1]]),get:()=>t.font,set:v=>t.font=v}),
   range({label:'크기',min:1.5,max:80,step:.5,u:'mm',get:()=>t.size,set:v=>t.size=v}),
   range({label:'자간',min:-1,max:10,step:.1,u:'mm',get:()=>t.ls,set:v=>t.ls=v}),
