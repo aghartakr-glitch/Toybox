@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2: Type Heatmap</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#f3f2fb;font-family:system-ui,sans-serif}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .title{position:fixed;top:14px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;color:#222;mix-blend-mode:difference;filter:invert(1)}
+  .title b{display:block;font:600 18px/1.2 system-ui,sans-serif}
+  .title span{font:11px ui-monospace,Consolas,monospace;opacity:.7}
+  .bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center;
+    background:rgba(20,20,26,.92);padding:5px 8px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100% - 24px);color:#eee}
+  .bar button,.bar select{border:0;border-radius:999px;padding:5px 10px;background:#3a3a46;color:#fff;font-size:11px;cursor:pointer;max-width:130px}
+  .bar button:hover{background:#51515f}
+  .bar label{font-size:11px;display:flex;align-items:center;gap:6px}
+  .bar input[type=range]{width:64px;accent-color:#ff6a3d}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.4)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="title"><b>Type Heatmap</b><span>press any key — letters leave heat that fades</span></div>
+<div class="bar">
+  <select id="font" title="Typeface"><option value="">Font: Random</option></select>
+  <button id="color"><span class="dot" id="dot"></span>Shuffle colors</button>
+  <label>Fade <input type="range" id="fade" min="1" max="20" value="6"></label>
+  <button id="clear">Clear</button>
+  <button id="rec">● Record</button>
+  <button id="png">Save PNG</button>
+</div>
+
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const CELL = 3, ROWS = 9, COLS = 7;
+let W,H,DPR,GW,GH,heat,fx,fy,fw,fh,sp;
+const hc = document.createElement('canvas'), hctx = hc.getContext('2d');
+let himg, h32;
+
+/* ---------- themes: [value, r,g,b,a] ramps ---------- */
+const THEMES = [
+  {n:'Heat',  bg:'#f3f2fb', dot:'#111', s:[[0,222,241,231,0],[.05,222,241,231,235],[.18,200,198,240,255],[.34,172,160,238,255],[.62,255,140,86,255],[.95,240,40,22,255],[1.6,170,0,30,255]]},
+  {n:'Ice',   bg:'#eef6fb', dot:'#0b1a33', s:[[0,214,240,246,0],[.05,214,240,246,235],[.2,150,205,240,255],[.4,90,130,240,255],[.7,20,40,160,255],[1.3,10,10,60,255]]},
+  {n:'Sunset',bg:'#fff4ec', dot:'#3a0f2a', s:[[0,255,226,214,0],[.05,255,226,214,235],[.2,255,170,170,255],[.4,255,100,140,255],[.7,200,40,160,255],[1.3,90,10,120,255]]},
+  {n:'Acid',  bg:'#f6f8e8', dot:'#1a1a1a', s:[[0,235,250,200,0],[.05,235,250,200,235],[.2,200,240,90,255],[.45,250,220,40,255],[.75,255,110,20,255],[1.3,30,30,30,255]]},
+  {n:'Mono',  bg:'#f4f4f4', dot:'#000',    s:[[0,230,230,230,0],[.05,230,230,230,235],[.2,190,190,190,255],[.45,120,120,120,255],[.8,40,40,40,255],[1.3,0,0,0,255]]},
+  {n:'Night', bg:'#0d0f1a', dot:'#e8e8ff', s:[[0,40,60,110,0],[.05,40,60,110,235],[.2,70,70,200,255],[.45,200,60,220,255],[.8,255,120,60,255],[1.3,255,240,150,255]]},
+];
+let TH = THEMES[0], LUT = new Uint32Array(512);
+function buildLUT(){
+  const s = TH.s;
+  for(let i=0;i<512;i++){
+    const v = i/256; let k=0;
+    while(k<s.length-2 && v>s[k+1][0]) k++;
+    const a=s[k], b=s[k+1], t=Math.min(1,Math.max(0,(v-a[0])/(b[0]-a[0])));
+    const c=[1,2,3,4].map(j=>Math.round(a[j]+(b[j]-a[j])*t));
+    LUT[i] = (c[3]<<24)|(c[2]<<16)|(c[1]<<8)|c[0];
+  }
+}
+function applyTheme(i){
+  TH = THEMES[i]; buildLUT();
+  document.body.style.background = TH.bg;
+  const m = TH.s[3];
+  document.getElementById('dot').style.background = `linear-gradient(135deg,${TH.bg} 45%,rgb(${m[1]},${m[2]},${m[3]}) 45%,rgb(${TH.s[4][1]},${TH.s[4][2]},${TH.s[4][3]}))`;
+  const dark = TH.n==='Night';
+  document.querySelector('.title').style.cssText += `;color:${dark?'#ccd':'#222'};mix-blend-mode:normal;filter:none`;
+  try{ localStorage.setItem('th-theme',i); }catch(e){}
+}
+function randomTheme(){ let i; do{ i=Math.floor(Math.random()*THEMES.length); }while(THEMES[i]===TH); applyTheme(i); }
+
+/* ---------- layout ---------- */
+function layout(){
+  DPR = Math.min(2, devicePixelRatio||1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+  let gridH = Math.min(H*0.66, (W*0.9)/0.75);
+  sp = gridH/(ROWS-1);
+  fh = sp*(ROWS-1); fw = sp*(COLS-1);
+  fx = (W-fw)/2; fy = Math.max(50,(H-fh)/2 - 24);
+  GW = Math.ceil(W/CELL); GH = Math.ceil(H/CELL);
+  heat = new Float32Array(GW*GH);
+  hc.width = GW; hc.height = GH;
+  himg = hctx.createImageData(GW,GH); h32 = new Uint32Array(himg.data.buffer);
+}
+addEventListener('resize', layout);
+
+/* ---------- fonts ---------- */
+const SYMBOL = /wingdings|webdings|symbol|dingbats|emoji|marlett|mt extra|bookshelf|holo|ornament|icons?$|fontawesome|segoe (mdl2|fluent|ui symbol)|ms outlook|sitka sym/i;
+const FALLBACK = ['Georgia','Times New Roman','Palatino Linotype','Book Antiqua','Garamond','Bookman Old Style','Century Schoolbook','Cambria','Constantia','Arial','Verdana','Tahoma','Trebuchet MS','Segoe UI','Calibri','Candara','Corbel','Franklin Gothic Medium','Gill Sans MT','Impact','Rockwell','Courier New','Consolas','Lucida Console','Copperplate Gothic Light','Bodoni MT','Baskerville','Brush Script MT','Segoe Script','Ink Free','Comic Sans MS','Papyrus','Bauhaus 93','Broadway','Perpetua','Goudy Old Style','Century Gothic','Futura','Avenir','Optima'];
+let fonts = [];
+const fsel = document.getElementById('font');
+function hasFont(n){ try{ return document.fonts.check(`16px "${n}"`) }catch(e){ return false } }
+function setFonts(list){
+  fonts = list; const cur = fsel.value;
+  fsel.innerHTML = '<option value="">Font: Random</option>' + list.map(f=>`<option>${f}</option>`).join('');
+  fsel.value = list.includes(cur)?cur:'';
+}
+setFonts(FALLBACK.filter(hasFont).length ? FALLBACK.filter(hasFont) : ['serif','sans-serif','monospace']);
+fsel.onchange = ()=>fsel.blur();
+
+/* ---------- stamping a letter into the heat field ---------- */
+const mk=()=>{const c=document.createElement('canvas');return [c,c.getContext('2d')]};
+const [Ac,A]=mk(), [Gc,G]=mk(), [Bc,B]=mk(), [B2c,B2]=mk();
+let count = 0, capText = '';
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function stamp(ch){
+  const fam = fsel.value || fonts[Math.floor(Math.random()*fonts.length)];
+  const italic = Math.random()<.3 ? 'italic ' : '';
+  const iw = Math.ceil(fw/CELL), ih = Math.ceil(fh/CELL), pad = Math.ceil(ih*.16);
+  const cw = iw+pad*2, chh = ih+pad*2;
+  for(const c of [Ac,Gc,Bc,B2c]){ c.width=cw; c.height=chh; }
+  // fit glyph in the inner frame
+  let size = ih*.9;
+  const f = s=>`${italic}${s}px "${fam}", serif`;
+  G.font = f(size); let m = G.measureText(ch);
+  let gw = m.actualBoundingBoxLeft+m.actualBoundingBoxRight, gh = m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+  const k = Math.min(1, iw*.86/Math.max(gw,1), ih*.86/Math.max(gh,1));
+  size*=k; G.font = f(size); m = G.measureText(ch);
+  gw = m.actualBoundingBoxLeft+m.actualBoundingBoxRight; gh = m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+  const cx = cw/2 + rnd(-.03,.03)*iw, cy = chh/2 + rnd(-.03,.03)*ih;
+  const ox = cx-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2;
+  const oy = cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
+  // glyph mask
+  G.fillStyle='#000'; G.fillText(ch,ox,oy);
+  // A: wide soft halo
+  A.filter=`blur(${ih*.03}px)`; A.lineJoin='round'; A.lineWidth=size*.07; A.font=G.font; A.fillStyle=A.strokeStyle='#000';
+  A.strokeText(ch,ox,oy); A.fillText(ch,ox,oy); A.filter='none';
+  // B: random hot spots clipped to the glyph
+  const n = 3+Math.floor(Math.random()*4);
+  for(let i=0;i<n;i++){
+    const px=cx+rnd(-.5,.5)*gw, py=cy+rnd(-.5,.5)*gh, r=ih*rnd(.07,.2);
+    const g=B.createRadialGradient(px,py,0,px,py,r);
+    g.addColorStop(0,`rgba(0,0,0,${rnd(.55,1)})`); g.addColorStop(1,'rgba(0,0,0,0)');
+    B.fillStyle=g; B.fillRect(px-r,py-r,r*2,r*2);
+  }
+  B.globalCompositeOperation='destination-in'; B.drawImage(Gc,0,0); B.globalCompositeOperation='source-over';
+  B2.filter=`blur(${ih*.025}px)`; B2.drawImage(Bc,0,0); B2.filter='none';
+  const da=A.getImageData(0,0,cw,chh).data, db=B2.getImageData(0,0,cw,chh).data;
+  const gx0 = Math.floor(fx/CELL)-pad, gy0 = Math.floor(fy/CELL)-pad;
+  for(let y=0;y<chh;y++){
+    const gy=gy0+y; if(gy<0||gy>=GH) continue;
+    for(let x=0;x<cw;x++){
+      const gx=gx0+x; if(gx<0||gx>=GW) continue;
+      const i=(y*cw+x)*4+3;
+      const add = da[i]/255*.3 + db[i]/255*.7;
+      if(add>.002){ const j=gy*GW+gx; heat[j]=Math.min(3,heat[j]+add); }
+    }
+  }
+  count++;
+  capText = `(2.${count}) Heatmap of the letter ${ch} — ${fam}`;
+}
+
+/* ---------- input ---------- */
+let typed='';
+function showTyped(){}
+addEventListener('keydown', e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(/^[\x21-\x7E]$/.test(e.key)){ e.preventDefault(); stamp(e.key); typed+=e.key; showTyped(); }
+  else if(e.key===' '&&document.activeElement.tagName!=='SELECT'){ e.preventDefault(); typed+=' '; showTyped(); }
+  else if(e.key==='Enter'&&document.activeElement.tagName!=='BUTTON'){ typed+='\n'; showTyped(); }
+  else if(e.key==='Backspace'){ typed=typed.slice(0,-1); showTyped(); }
+  else if(e.key==='Tab'){ e.preventDefault(); randomTheme(); }
+});
+cv.addEventListener('pointerdown', ()=>{ const c=String.fromCharCode(65+Math.floor(Math.random()*26)); stamp(c); typed+=c; showTyped(); });
+document.getElementById('color').onclick = randomTheme;
+document.getElementById('clear').onclick = ()=>{ heat.fill(0); typed=''; showTyped(); };
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(t){
+  const dt = Math.min(.1,(t-last)/1000); last=t;
+  const half = +document.getElementById('fade').value;
+  const k = Math.pow(.5, dt/half);
+  for(let i=0;i<heat.length;i++){
+    let v=heat[i]; if(v===0) continue;
+    v*=k; if(v<.004) v=0; heat[i]=v;
+  }
+  for(let i=0;i<heat.length;i++){
+    const v=heat[i];
+    h32[i] = v===0 ? 0 : LUT[Math.min(511,(v*256)|0)];
+  }
+  hctx.putImageData(himg,0,0);
+  ctx.fillStyle=TH.bg; ctx.fillRect(0,0,W,H);
+  ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+  ctx.drawImage(hc,0,0,W,H);
+  ctx.fillStyle=TH.dot;
+  const r = Math.max(1.6, sp*.055);
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    ctx.beginPath(); ctx.arc(fx+x*sp, fy+y*sp, r, 0, 6.2832); ctx.fill();
+  }
+  drawInfo(t);
+  requestAnimationFrame(frame);
+}
+function drawInfo(t){
+  const dark = TH.n==='Night';
+  ctx.save();
+  ctx.textBaseline='alphabetic';
+  const mono='ui-monospace, Consolas, "Courier New", monospace';
+  // caption, vertical on the left
+  ctx.fillStyle = dark?'#9aa':'#777'; ctx.font=`11px ${mono}`;
+  ctx.translate(26, H-70); ctx.rotate(-Math.PI/2); ctx.textAlign='left';
+  ctx.fillText(capText,0,0);
+  ctx.restore();
+  // typed text, top-right, wrapped
+  ctx.save();
+  ctx.font=`15px ${mono}`; ctx.textAlign='right'; ctx.fillStyle = dark?'#cde':'#444';
+  const maxW = Math.max(180, W*.3), cw = ctx.measureText('M').width, per = Math.max(6,Math.floor(maxW/cw));
+  const lines=[]; for(const para of typed.slice(-120).split('\n')){ let q=para; do{ lines.push(q.slice(0,per)); q=q.slice(per); }while(q.length); }
+  const lh=22, x=W-20, y0=30;
+  lines.forEach((l,i)=>ctx.fillText(l,x,y0+i*lh));
+  if(Math.floor(t/500)%2===0){
+    const last=lines[lines.length-1]||'', cx=x, cy=y0+(lines.length-1)*lh;
+    ctx.fillRect(cx+3, cy-12, 8, 15);
+  }
+  ctx.restore();
+}
+
+/* ---------- record / save ---------- */
+function download(blob,name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+const stamp2=()=>new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+let recorder=null, chunks=[], recTimer=null, recStart=0;
+const recBtn=document.getElementById('rec');
+recBtn.onclick=()=>{
+  if(recorder){ recorder.stop(); return; }
+  if(!window.MediaRecorder){ alert('This browser cannot record.'); return; }
+  const mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+  const ext=mime.startsWith('video/mp4')?'mp4':'webm';
+  recorder=new MediaRecorder(cv.captureStream(60),{mimeType:mime,videoBitsPerSecond:12e6}); chunks=[];
+  recorder.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  recorder.onstop=()=>{ clearInterval(recTimer); download(new Blob(chunks,{type:mime.split(';')[0]}),`typeheatmap-${stamp2()}.${ext}`); recorder=null; recBtn.textContent='● Record'; };
+  recorder.start(); recStart=Date.now(); recBtn.textContent='■ Stop & save 00:00';
+  recTimer=setInterval(()=>{ const s=Math.floor((Date.now()-recStart)/1000); recBtn.textContent=`■ Stop & save ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; },250);
+};
+document.getElementById('png').onclick=()=>cv.toBlob(b=>download(b,`typeheatmap-${stamp2()}.png`));
+
+/* ---------- start ---------- */
+layout();
+let saved=0; try{ saved=+localStorage.getItem('th-theme')||0; }catch(e){}
+applyTheme(saved);
+requestAnimationFrame(frame);
+stamp('Z'); typed='Z'; showTyped();
+</script>
+</body>
+</html>
