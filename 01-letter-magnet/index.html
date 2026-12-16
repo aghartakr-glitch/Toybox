@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1: Letter Magnet</title>
+<style>
+  :root{--bg:#2a6b4b;--halo:#8ab8f5;--ink:#2a6b4b}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:system-ui,sans-serif}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:none}
+  .bar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;
+    background:var(--halo);padding:8px 10px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+  .bar input[type=text]{border:0;background:#fff;border-radius:999px;padding:9px 16px;font-size:16px;width:min(300px,60vw);outline:none;color:var(--ink)}
+  .bar button{border:0;border-radius:999px;padding:9px 14px;background:var(--ink);color:var(--halo);font-size:13px;cursor:pointer}
+  .bar button:hover{filter:brightness(1.25)}
+  .bar label{font-size:12px;color:var(--ink);display:flex;align-items:center;gap:6px}
+  .bar input[type=range]{width:90px;accent-color:var(--ink)}
+  .hint{position:fixed;top:16px;left:20px;color:var(--halo);font-size:12px;line-height:1.6;opacity:.85;pointer-events:none}
+  .count{position:fixed;top:16px;right:20px;color:var(--halo);font-size:12px;opacity:.85;pointer-events:none;text-align:right}
+  .title{position:fixed;top:14px;left:50%;transform:translateX(-50%);text-align:center;color:var(--halo);pointer-events:none}
+  .title b{display:block;font:600 20px/1.2 system-ui,sans-serif;letter-spacing:.02em}
+  .title span{font-size:11px;opacity:.8}
+  .themes{position:fixed;top:62px;left:50%;transform:translateX(-50%);display:flex;gap:7px}
+  .themes i{width:22px;height:22px;border-radius:50%;cursor:pointer;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+  .themes i.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--halo)}
+  @media(max-width:700px){.hint,.count{display:none}}
+  .bar button .dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;vertical-align:-2px;box-shadow:0 0 0 1px rgba(255,255,255,.4)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="title"><b>Letter Magnet</b><span>letters that follow or flee your cursor</span></div>
+<div class="hint">type to spawn letters<br>move the mouse · hold click to invert force</div>
+<div class="count" id="count"></div>
+<div class="bar">
+  <input type="text" id="txt" value="Typography" maxlength="160" autocomplete="off" spellcheck="false" placeholder="Write something…">
+  <button id="mode">Mode: Attract</button>
+  <button id="shuffle">Shuffle fonts</button>
+  <button id="color"><span class="dot" id="dot"></span>Shuffle colors</button>
+  <button id="load">Load my fonts</button>
+  <button id="rec">● Record</button>
+  <button id="png">Save PNG</button>
+  <label>Size <input type="range" id="size" min="40" max="160" value="90"></label>
+</div>
+
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const txt = document.getElementById('txt');
+let W, H, DPR;
+function resize(){
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W*DPR; cv.height = H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- themes ---------- */
+const THEMES = [
+  {n:'Forest',acc:'#ffd23f',bg:'#2a6b4b',halo:'#8ab8f5',ink:'#2a6b4b'},
+  {n:'Cobalt',acc:'#ffe14d',bg:'#1b3bd6',halo:'#ffd6e8',ink:'#1b3bd6'},
+  {n:'Tomato',acc:'#2b2bd6',bg:'#e8442e',halo:'#fff1d6',ink:'#b02a18'},
+  {n:'Night',acc:'#ff4d8d',bg:'#111318',halo:'#f2f2ee',ink:'#111318'},
+  {n:'Butter',acc:'#ff4d6d',bg:'#f4d35e',halo:'#2b2b8f',ink:'#f4d35e'},
+  {n:'Lilac',acc:'#ff8a3d',bg:'#6b4fd8',halo:'#d9f99d',ink:'#3b2796'},
+  {n:'Paper',acc:'#ff3d2e',bg:'#efe9dc',halo:'#1c1c1c',ink:'#efe9dc'},
+  {n:'Rose',acc:'#ffe14d',bg:'#c2185b',halo:'#ffc9de',ink:'#7a0f38'},
+  {n:'Ocean',acc:'#ff7a59',bg:'#0b3d4a',halo:'#7ee0d2',ink:'#0b3d4a'},
+  {n:'Terracotta',acc:'#6ee7d8',bg:'#b5573a',halo:'#f2c9a0',ink:'#5b2616'},
+];
+let TH = THEMES[0];
+function applyTheme(i){
+  TH = THEMES[i];
+  const st = document.documentElement.style;
+  st.setProperty('--bg',TH.bg); st.setProperty('--halo',TH.halo); st.setProperty('--ink',TH.ink);
+  document.getElementById('dot').style.background='linear-gradient(135deg,'+TH.bg+' 50%,'+TH.halo+' 50%)';
+  try{ localStorage.setItem('lm-theme',i); }catch(e){}
+}
+function randomTheme(){ let i; do{ i=Math.floor(Math.random()*THEMES.length); }while(THEMES[i]===TH); applyTheme(i); }
+document.getElementById('color').onclick=randomTheme;
+let saved=0; try{ saved=+localStorage.getItem('lm-theme')||0; }catch(e){}
+applyTheme(saved);
+addEventListener('keydown',e=>{ if(e.key==='Tab'&&document.activeElement!==txt){ e.preventDefault(); randomTheme();} });
+
+/* ---------- fonts (English only) ---------- */
+const SYMBOL = /wingdings|webdings|symbol|dingbats|emoji|marlett|mt extra|bookshelf|holo|ornament|icons?$|fontawesome|segoe (mdl2|fluent|ui symbol)|ms outlook|sitka sym/i;
+const FALLBACK = ['Georgia','Times New Roman','Palatino Linotype','Book Antiqua','Garamond','Bookman Old Style','Century Schoolbook','Cambria','Constantia',
+  'Arial','Helvetica','Verdana','Tahoma','Trebuchet MS','Segoe UI','Calibri','Candara','Corbel','Franklin Gothic Medium','Gill Sans MT',
+  'Impact','Rockwell','Courier New','Consolas','Lucida Console','Lucida Sans Unicode','Copperplate Gothic Light','Bodoni MT','Didot','Baskerville',
+  'Brush Script MT','Segoe Script','Ink Free','Comic Sans MS','Papyrus','Playbill','Bauhaus 93','Broadway','Algerian','Perpetua','Goudy Old Style','Century Gothic','Futura','Avenir','Optima','Cochin'];
+let fonts = [];
+function isLatinName(n){ return /^[\x20-\x7E]+$/.test(n) && !SYMBOL.test(n); }
+function hasFont(n){ try{ return document.fonts.check(`16px "${n}"`) }catch(e){ return false } }
+function useFallbackFonts(){
+  fonts = FALLBACK.filter(hasFont);
+  if(!fonts.length) fonts = ['serif','sans-serif','monospace','cursive'];
+}
+async function loadLocalFonts(){
+  if(!('queryLocalFonts' in window)){ alert('This browser has no Local Font Access. Use Chrome or Edge on localhost.'); return; }
+  try{
+    const list = await queryLocalFonts();
+    const set = new Set();
+    for(const f of list){
+      if(!isLatinName(f.family)) continue;
+      set.add(f.family);
+    }
+    // drop families that don't actually contain Latin glyphs (symbol/CJK-only faces)
+    const probe = document.createElement('canvas').getContext('2d');
+    const out = [];
+    for(const fam of set){
+      probe.font = `40px "${fam}", monospace`;
+      const a = probe.measureText('Rag').width;
+      probe.font = '40px monospace';
+      const b = probe.measureText('Rag').width;
+      const m = probe.measureText('l').width, w = probe.measureText('W').width;
+      out.push(fam);
+    }
+    if(out.length){ fonts = out; document.getElementById('load').textContent = `Fonts: ${out.length}`; reshuffle(); }
+  }catch(e){ console.warn(e); alert('Font permission was denied.'); }
+}
+useFallbackFonts();
+
+/* ---------- letters ---------- */
+const letters = [];
+let sizeBase = 90;
+const pick = a => a[Math.floor(Math.random()*a.length)];
+
+function measure(L){
+  ctx.font = `${L.italic?'italic ':''}${L.size}px "${L.font}", serif`;
+  const m = ctx.measureText(L.ch);
+  L.bl = m.actualBoundingBoxLeft; L.br = m.actualBoundingBoxRight;
+  const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+  L.ox = -(L.br - L.bl)/2;           // x origin so bbox is centred
+  L.oy = (asc - desc)/2;             // baseline so bbox is centred
+  const w = Math.max(L.bl+L.br, 6), h = Math.max(asc+desc, 6);
+  L.r = Math.max(7, 0.5*Math.sqrt(w*h)*1.12);
+  L.mass = L.r*L.r;
+}
+function makeLetter(ch, x, y){
+  const L = {ch, x, y, vx:(Math.random()-.5)*4, vy:Math.random()*2, rot:(Math.random()-.5)*.8, vr:(Math.random()-.5)*.02,
+    font:pick(fonts), italic:Math.random()<.4, k:.7+Math.random()*.7, size:0};
+  L.size = sizeBase*L.k; measure(L); return L;
+}
+function reshuffle(){ letters.forEach(L=>{ L.font=pick(fonts); L.italic=Math.random()<.4; measure(L); }); }
+function remeasure(){ letters.forEach(L=>{ L.size=sizeBase*L.k; measure(L); }); }
+
+function sync(){
+  const chars = [...txt.value].filter(c=>/\S/.test(c)).slice(0,160);
+  for(let i=0;i<chars.length;i++){
+    if(letters[i] && letters[i].ch===chars[i]) continue;
+    const nl = makeLetter(chars[i], W*(.15+Math.random()*.7), -60 - Math.random()*80);
+    if(letters[i]) letters[i]=nl; else letters.push(nl);
+  }
+  letters.length = chars.length;
+  document.getElementById('count').textContent = `${letters.length} letters · ${fonts.length} fonts`;
+}
+txt.addEventListener('input', sync);
+
+/* ---------- controls ---------- */
+let attract = true, invert = false;
+const modeBtn = document.getElementById('mode');
+modeBtn.onclick = ()=>{ attract=!attract; modeBtn.textContent = 'Mode: '+(attract?'Attract':'Repel'); };
+document.getElementById('shuffle').onclick = reshuffle;
+document.getElementById('load').onclick = loadLocalFonts;
+document.getElementById('size').oninput = e=>{ sizeBase=+e.target.value; remeasure(); };
+
+/* ---------- record / save ---------- */
+function download(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+}
+const stamp = () => new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+// the canvas is transparent; composite onto the background so exports aren't see-through
+const out = document.createElement('canvas'), octx = out.getContext('2d');
+function paintOut(){
+  if(out.width!==cv.width||out.height!==cv.height){ out.width=cv.width; out.height=cv.height; }
+  octx.fillStyle=TH.bg; octx.fillRect(0,0,out.width,out.height);
+  octx.drawImage(cv,0,0);
+}
+let recorder=null, chunks=[], recTimer=null, recStart=0;
+const recBtn = document.getElementById('rec');
+recBtn.onclick = ()=>{
+  if(recorder){ recorder.stop(); return; }
+  if(!window.MediaRecorder){ alert('This browser cannot record.'); return; }
+  const stream = out.captureStream(60);
+  const mime = ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+  recorder = new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:12e6});
+  chunks=[];
+  recorder.ondataavailable = e=>{ if(e.data.size) chunks.push(e.data); };
+  recorder.onstop = ()=>{
+    clearInterval(recTimer);
+    download(new Blob(chunks,{type:mime.split(';')[0]}), `lettermagnet-${stamp()}.${ext}`);
+    recorder=null; recBtn.textContent='● Record';
+  };
+  recorder.start(); recStart=Date.now();
+  recTimer=setInterval(()=>{ const s=Math.floor((Date.now()-recStart)/1000);
+    recBtn.textContent=`■ Stop & save ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; },250);
+  recBtn.textContent='■ Stop & save 00:00';
+};
+document.getElementById('png').onclick = ()=>{
+  paintOut(); out.toBlob(b=>download(b, `lettermagnet-${stamp()}.png`));
+};
+
+const mouse = {x:-9999,y:-9999,on:false};
+addEventListener('pointermove', e=>{ mouse.x=e.clientX; mouse.y=e.clientY; mouse.on=true; });
+addEventListener('pointerleave', ()=>mouse.on=false);
+cv.addEventListener('pointerdown', ()=>invert=true);
+addEventListener('pointerup', ()=>invert=false);
+addEventListener('keydown', e=>{ if(document.activeElement!==txt && !e.ctrlKey && !e.metaKey) txt.focus(); });
+
+/* ---------- physics ---------- */
+const INFLUENCE = 260;
+function step(){
+  const n = letters.length;
+  const pull = (attract !== invert) ? 1 : -1;
+  for(const L of letters){
+    if(mouse.on){
+      const dx = mouse.x-L.x, dy = mouse.y-L.y, d = Math.hypot(dx,dy)||1;
+      if(d < INFLUENCE){
+        const t = 1 - d/INFLUENCE;
+        const f = t*t*1.1*pull;
+        // attract: keep a soft hole at the cursor so letters ring around it instead of piling inside
+        const hole = pull>0 && d < 40 ? -(1 - d/40)*1.5 : 0;
+        L.vx += (dx/d)*(f+hole); L.vy += (dy/d)*(f+hole);
+        L.vr += (dx/d)*0.0006*pull*t;
+      }
+    }
+    L.vx += (Math.random()-.5)*.03; L.vy += (Math.random()-.5)*.03;
+    L.vx *= .955; L.vy *= .955; L.vr *= .96;
+    const sp = Math.hypot(L.vx,L.vy); if(sp>22){ L.vx*=22/sp; L.vy*=22/sp; }
+    L.x += L.vx; L.y += L.vy; L.rot += L.vr;
+    // walls
+    if(L.x<L.r){ L.x=L.r; L.vx=Math.abs(L.vx)*.6; }
+    if(L.x>W-L.r){ L.x=W-L.r; L.vx=-Math.abs(L.vx)*.6; }
+    if(L.y<L.r && L.y>-30){ L.y=L.r; L.vy=Math.abs(L.vy)*.6; }
+    if(L.y>H-L.r){ L.y=H-L.r; L.vy=-Math.abs(L.vy)*.6; }
+    if(L.y<=-30) L.vy += .6; // fresh letters fall in
+  }
+  // circle collisions (a few relaxation passes keeps stacks from overlapping)
+  for(let pass=0; pass<3; pass++){
+    for(let i=0;i<n;i++){
+      const a=letters[i];
+      for(let j=i+1;j<n;j++){
+        const b=letters[j];
+        const dx=b.x-a.x, dy=b.y-a.y, min=a.r+b.r;
+        if(Math.abs(dx)>min||Math.abs(dy)>min) continue;
+        let d2=dx*dx+dy*dy; if(d2>=min*min) continue;
+        let d=Math.sqrt(d2)||.01;
+        const nx=dx/d, ny=dy/d, over=min-d;
+        const ia=1/a.mass, ib=1/b.mass, s=ia+ib;
+        a.x-=nx*over*ia/s; a.y-=ny*over*ia/s;
+        b.x+=nx*over*ib/s; b.y+=ny*over*ib/s;
+        const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+        if(rv<0){
+          const j2=-(1.5)*rv/s;
+          a.vx-=j2*nx*ia; a.vy-=j2*ny*ia;
+          b.vx+=j2*nx*ib; b.vy+=j2*ny*ib;
+          const tq=(-ny*(b.vx-a.vx)+nx*(b.vy-a.vy))*.002;
+          a.vr-=tq; b.vr+=tq;
+        }
+      }
+    }
+  }
+}
+
+/* ---------- render ---------- */
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  // halo pass first so touching halos fuse into one body
+  ctx.fillStyle = ctx.strokeStyle = TH.halo;
+  for(const L of letters){
+    ctx.save(); ctx.translate(L.x,L.y); ctx.rotate(L.rot);
+    ctx.font = `${L.italic?'italic ':''}${L.size}px "${L.font}", serif`;
+    ctx.lineWidth = L.size*.38;
+    ctx.strokeText(L.ch, L.ox, L.oy);
+    ctx.restore();
+  }
+  ctx.fillStyle = TH.ink;
+  for(const L of letters){
+    ctx.save(); ctx.translate(L.x,L.y); ctx.rotate(L.rot);
+    ctx.font = `${L.italic?'italic ':''}${L.size}px "${L.font}", serif`;
+    ctx.fillText(L.ch, L.ox, L.oy);
+    ctx.restore();
+  }
+}
+let cr=9;
+function drawCursor(){
+  if(!mouse.on) return;
+  cr += ((invert?6:9)-cr)*.25;
+  ctx.beginPath(); ctx.arc(mouse.x,mouse.y,cr,0,Math.PI*2);
+  ctx.fillStyle=TH.halo; ctx.fill();
+}
+function loop(){ step(); step(); draw(); drawCursor(); if(recorder) paintOut(); requestAnimationFrame(loop); }
+
+sync(); loop();
+</script>
+</body>
+</html>
