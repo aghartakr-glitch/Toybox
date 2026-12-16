@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>5: Paper Binder</title>
+<meta name="claude:search" content="An interactive paper-binding mockup tool. Pick from 158 paper stocks, adjust colour and weight, punch shapes through the cover, bind with staples, coil, rings, cord or hand stitching, add embossed or foil text, and export a flat mockup image. Looks like a dark design-tool sidebar beside a paper-textured book on a table; similar to a bookbinding or zine cover mockup generator.">
 <style>
 :root{--bg:#17171a;--pn:#1f1f24;--pn2:#2a2a31;--pn3:#34343c;--ln:#383841;--tx:#ececef;--dim:#9b9ba8;--ac:#ff5a2b}
 *{box-sizing:border-box}
@@ -937,7 +938,12 @@ function exportPNG(longEdge,transparent){
  const s=longEdge/(Math.max(bw,bh)*(1+2*m)),w=Math.round(bw*s*(1+2*m)),hh=Math.round(bh*s*(1+2*m));
  const c=cv(w,hh),g=c.getContext('2d');const L={s,ox:(w-bw*s)/2+ex.l*s,oy:(hh-bh*s)/2+ex.t*s};
  renderScene(g,w,hh,L,{transparent,nocache:true});
- c.toBlob(b=>{const a=h('a',{href:URL.createObjectURL(b),download:'paper-binder.png'});document.body.append(a);a.click();a.remove()},'image/png')}
+ c.toBlob(b=>{const url=URL.createObjectURL(b);
+  const ov=h('div',{style:'position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px'},
+   h('img',{src:url,style:'max-width:100%;max-height:78vh;object-fit:contain;box-shadow:0 8px 40px rgba(0,0,0,.5)'}),
+   h('div',{class:'row'},h('a',{class:'btn ac',href:url,download:'paper-binder.png'},'PNG 내려받기'),btn('닫기',()=>ov.remove())),
+   h('div',{class:'note',style:'color:#ccc'},'내려받기가 막힌 화면이면 이미지를 길게 누르거나 우클릭해서 저장하세요.'));
+  document.body.append(ov)},'image/png')}
 
 /* ---------- toolbar / hint / info ---------- */
 const TOOLS=[['select','선택·이동'],['cut','타공'],['bind','제본 도구']];
