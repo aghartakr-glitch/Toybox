@@ -85,6 +85,8 @@ textarea{resize:vertical;min-height:54px}
 .tb .seg button{padding:6px 11px}
 #hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(24,24,28,.88);color:#ddd;font-size:12px;padding:6px 12px;border-radius:999px;pointer-events:none;max-width:92%;text-align:center;z-index:2}
 #info{position:absolute;left:12px;bottom:12px;font:11px ui-monospace,Consolas,monospace;color:#555;pointer-events:none;line-height:1.5;z-index:2;text-shadow:0 0 3px rgba(255,255,255,.4)}
+.spec .m{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:1.7}.spec .m span:last-child{color:#ddd;text-align:right}
+.v{margin-top:7px;padding:6px 8px;border-radius:6px;font-size:12px;line-height:1.4}.v.ok{background:#1f3a2b;color:#9fe0b8}.v.warn{background:#463a1c;color:#f1d27a}.v.bad{background:#4a2423;color:#ffb0a8}
 .note{color:var(--dim);font-size:11px;line-height:1.5}
 @media(max-width:820px){
  #app{flex-direction:column-reverse}
@@ -422,7 +424,7 @@ const PAGE_SIZES=[['A4',210,297],['A5',148,210],['A6',105,148],['B5',176,250],['
 const FONTS=[['Georgia,"Times New Roman",serif','세리프'],['"Palatino Linotype",Palatino,"Book Antiqua",serif','팔라티노'],['"Helvetica Neue",Helvetica,Arial,sans-serif','헬베티카'],['system-ui,"Noto Sans KR","Malgun Gothic",sans-serif','시스템 산세리프'],['Impact,"Arial Black",sans-serif','헤비'],['"Courier New",monospace','모노'],['"Noto Serif KR","Batang",AppleMyungjo,serif','명조(한글)'],['"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif','고딕(한글)'],['"Brush Script MT","Segoe Script",cursive','필기']];
 const TEXT_STYLES=[['ink','잉크'],['solid','불투명 잉크'],['gold','금박'],['silver','은박'],['emboss','엠보'],['deboss','디보스'],['press','활판']];
 function newDoc(demo){
- const d={w:148,h:210,sheets:24,tilt:1.5,cover:{id:byName('코튼 콜드프레스 300g').id,color:null,gsm:null},inner:{id:byName('모조지 100g').id,color:null,gsm:null,art:demo?'pink':'none'},spine:'left',bind:demo?'thread':'none',params:{},pts:{saddle:[],side:[],ring:[],screw:[],cord:[],stitch:[]},cuts:[],texts:[],bg:{color:'#e6e6e1',tex:'flat'},shadow:1,layers:[]};
+ const d={w:148,h:210,sheets:24,tilt:1.5,cover:{id:byName('코튼 콜드프레스 300g').id,color:null,gsm:null},inner:{id:byName('모조지 100g').id,color:null,gsm:null,art:demo?'pink':'none'},spine:'left',bind:demo?'thread':'none',params:{},pts:{saddle:[],side:[],ring:[],screw:[],cord:[],stitch:[],clip:[]},cuts:[],texts:[],bg:{color:'#e6e6e1',tex:'flat'},shadow:1,layers:[]};
  if(demo){
   const W=d.w,H=d.h,P=[[.62,.1,22],[.3,.17,24],[.72,.26,22],[.27,.33,23],[.5,.38,22],[.68,.44,24],[.42,.52,22],[.28,.64,24],[.5,.62,18],[.72,.68,22],[.32,.78,24],[.62,.84,16]];
   P.forEach(([fx,fy,sz],i)=>d.cuts.push({sh:'circle',x:+(fx*W).toFixed(1),y:+(fy*H).toFixed(1),w:sz*.8,h:sz*.8,rot:0,thru:false}));
@@ -483,43 +485,60 @@ BIND.none={label:'없음',sub:'낱장',fields:[],hint:'제본 없이 낱장 상�
 
 BIND.saddle={label:'중철',sub:'Saddle stitch',place:'s',ghostReal:1,
  hint:'스파인(접히는 변)을 클릭하면 스테이플이 찍혀요. 드래그로 위치 조정.',
- fields:[{k:'crown',t:'range',label:'스테이플 폭',min:8,max:20,step:1,def:12,u:'mm'},{k:'color',t:'col',label:'스테이플',list:METAL,def:'#c9cdd3'},{t:'btn',label:'자동 2침',run:()=>autoPts('saddle',2,.25)},{t:'btn',label:'자동 3침',run:()=>autoPts('saddle',3,.2)}],
+ fields:[{k:'crown',t:'range',label:'스테이플 폭',min:8,max:20,step:1,def:12,u:'mm'},{k:'leg',t:'sel',label:'스테이플 다리 길이',opts:[[6,'6mm'],[8,'8mm'],[10,'10mm'],[12,'12mm']],def:8},{k:'color',t:'col',label:'스테이플',list:METAL,def:'#c9cdd3'},{t:'btn',label:'자동 2침',run:()=>autoPts('saddle',2,.25)},{t:'btn',label:'자동 3침',run:()=>autoPts('saddle',3,.2)}],
  front(g,E){const P=E.P;E.loc(g,()=>{for(const it of E.pts){const p=new Path2D();p.moveTo(1.4,it.s-P.crown/2);p.lineTo(1.4,it.s+P.crown/2);wire(g,p,1.3,P.color,E)}})},
- shade:'fold'};
+ shade:'fold',gut:[14,.3],
+ spec(E){const n=E.pts.length,P=E.P;return{rows:[['스테이플 폭',P.crown+' mm'],['다리 길이',P.leg+' mm'],['침 수',n+'개']],cap:P.leg-3,capNote:'다리 길이 − 3mm (다리가 접힐 여유)',warn:n<2?['중철은 보통 2침 이상 박습니다 (책등 양쪽 1/4 지점 등).']:[]}},
+ spread(g,E){const P=E.P;for(const it of E.pts){const p=new Path2D();p.moveTo(0,it.s-P.crown/2);p.lineTo(0,it.s+P.crown/2);wire(g,p,1.3,P.color,E);for(const sg of[-1,1]){const q=new Path2D();q.moveTo(0,it.s+sg*P.crown/2);q.lineTo(0,it.s+sg*(P.crown/2-1.8));wire(g,q,1.9,shade(P.color,-.12),E,{noShadow:1})}}}};
 
 BIND.side={label:'평철',sub:'Side stitch',place:'xy',ghostReal:1,
  hint:'표지 어디든 클릭해서 스테이플을 찍어요. 모서리에 비스듬히 찍을 수도 있어요.',
- fields:[{k:'ang',t:'sel',label:'각도',opts:[[0,'스파인과 평행'],[90,'스파인과 직각'],[45,'대각 +45°'],[-45,'대각 -45°']],def:0},{k:'crown',t:'range',label:'스테이플 폭',min:8,max:20,step:1,def:12,u:'mm'},{k:'color',t:'col',label:'스테이플',list:METAL,def:'#c9cdd3'},{t:'btn',label:'모서리 1침',run:()=>{const[x,y]=toVis(7,6);doc.pts.side.push({x,y,a:Math.round(Math.atan2(...tang().reverse())*180/Math.PI+45)});touch();commit()}}],
- front(g,E){const P=E.P;for(const it of E.pts){const a=it.a*Math.PI/180,dx=Math.cos(a)*P.crown/2,dy=Math.sin(a)*P.crown/2,p=new Path2D();p.moveTo(it.x-dx,it.y-dy);p.lineTo(it.x+dx,it.y+dy);E.rot=0;wire(g,p,1.3,P.color,E)}}};
+ fields:[{k:'ang',t:'sel',label:'각도',opts:[[0,'스파인과 평행'],[90,'스파인과 직각'],[45,'대각 +45°'],[-45,'대각 -45°']],def:0},{k:'crown',t:'range',label:'스테이플 폭',min:8,max:20,step:1,def:12,u:'mm'},{k:'leg',t:'sel',label:'스테이플 다리 길이',opts:[[6,'6mm'],[8,'8mm'],[10,'10mm'],[12,'12mm']],def:8},{k:'color',t:'col',label:'스테이플',list:METAL,def:'#c9cdd3'},{t:'btn',label:'모서리 1침',run:()=>{const[x,y]=toVis(7,6);doc.pts.side.push({x,y,a:Math.round(Math.atan2(...tang().reverse())*180/Math.PI+45)});touch();commit()}}],
+ front(g,E){const P=E.P;for(const it of E.pts){const a=it.a*Math.PI/180,dx=Math.cos(a)*P.crown/2,dy=Math.sin(a)*P.crown/2,p=new Path2D();p.moveTo(it.x-dx,it.y-dy);p.lineTo(it.x+dx,it.y+dy);E.rot=0;wire(g,p,1.3,P.color,E)}},
+ spec(E){const P=E.P;return{rows:[['스테이플 폭',P.crown+' mm'],['다리 길이',P.leg+' mm'],['침 수',E.pts.length+'개']],cap:P.leg-3,capNote:'다리 길이 − 3mm (다리가 접힐 여유)',warn:[]}}};
 
 BIND.spiral={label:'스프링',sub:'Coil',place:null,
  hint:'스프링(코일) 제본: 규격(피치·지름)에 맞춰 타공과 코일이 자동으로 생성돼요.',
- fields:[{k:'pitch',t:'sel',label:'피치 (인치당 홀 수)',opts:[[6.35,'4:1 · 6.35mm'],[8.47,'3:1 · 8.47mm'],[12.7,'2:1 · 12.7mm']],def:8.47},{k:'D',t:'sel',label:'코일 지름',opts:INCH_D.map(v=>[v,v+'mm']),def:12.7},{k:'m',t:'range',label:'가장자리→홀 거리',min:3,max:9,step:.5,def:5,u:'mm'},{k:'color',t:'col',label:'코일 색',list:COLS,def:'#161618'}],
- geo(E){const P=E.P,p=P.pitch,n=Math.max(2,Math.floor((E.L-14)/p)+1),y0=(E.L-(n-1)*p)/2;return{n,y0,p,xl:P.m*.35-P.D/2,w:clamp(P.D*.1,.8,2.2),r:clamp(p*.26,1.5,2.4)}},
- holes(E){const q=this.geo(E),o=[];for(let k=0;k<q.n;k++)o.push({d:E.P.m,s:q.y0+k*q.p,w:q.r*2,h:q.r*2,c:1});return o},
+ fields:[{k:'pitch',t:'sel',label:'피치 (인치당 홀 수)',opts:[[6.35,'4:1 · 6.35mm'],[8.47,'3:1 · 8.47mm'],[12.7,'2:1 · 12.7mm']],def:8.47},{k:'D',t:'sel',label:'코일 지름',opts:INCH_D.map(v=>[v,v+'mm']),def:12.7},{k:'m',t:'range',label:'가장자리→홀 거리',min:3,max:9,step:.5,def:5,u:'mm'},{k:'wire',t:'range',label:'와이어 굵기 (0 = 자동)',min:0,max:3,step:.1,def:0,u:'mm',fmt:v=>v?v+' mm':'자동'},{k:'hole',t:'seg',label:'구멍 모양',opts:[['c','원형'],['s','사각']],def:'c'},{k:'end',t:'range',label:'양끝 여백',min:5,max:30,step:1,def:7,u:'mm'},{k:'color',t:'col',label:'코일 색',list:COLS,def:'#161618'}],
+ geo(E){const P=E.P,p=P.pitch,n=Math.max(2,Math.floor((E.L-2*P.end)/p)+1),y0=(E.L-(n-1)*p)/2;return{n,y0,p,xl:P.m*.35-P.D/2,w:P.wire||clamp(P.D*.1,.8,2.2),r:clamp(p*.26,1.5,2.4)}},
+ holes(E){const q=this.geo(E),o=[],sq=E.P.hole==='s';for(let k=0;k<q.n;k++)o.push({d:E.P.m,s:q.y0+k*q.p,w:q.r*(sq?1.8:2),h:q.r*(sq?1.8:2),c:sq?0:1});return o},
+ gut:[7,.12],
+ spec(E){const q=this.geo(E),P=E.P;return{rows:[['피치',P.pitch+' mm'],['홀 수',q.n+'개'],['홀 크기','약 '+(q.r*2).toFixed(1)+' mm'+(P.hole==='s'?' (사각)':'')],['코일 지름',P.D+' mm'],['와이어 굵기',q.w.toFixed(1)+' mm'],['가장자리→홀',P.m+' mm']],cap:P.D<=8?P.D*.5:P.D*.8,capNote:P.D<=8?'지름의 약 50% (소지름은 보수적)':'지름의 약 80%',warn:[]}},
+ spread(g,E){const q=this.geo(E),m=E.P.m;for(let k=0;k<q.n-1;k++){const a=q.y0+k*q.p,p=new Path2D();p.moveTo(-m,a);p.bezierCurveTo(-m*.3,a+q.p*.05,m*.3,a+q.p*.4,m,a+q.p*.55);wire(g,p,q.w,E.P.color,E)}},
  back(g,E){const q=this.geo(E);E.loc(g,()=>{for(let k=0;k<q.n-1;k++)wire(g,loopFB(E.P.m,q.y0+k*q.p,q.y0+(k+1)*q.p,q.xl)[1],q.w,E.P.color,E)})},
  front(g,E){const q=this.geo(E);E.loc(g,()=>{for(let k=0;k<q.n-1;k++)wire(g,loopFB(E.P.m,q.y0+k*q.p,q.y0+(k+1)*q.p,q.xl)[0],q.w,E.P.color,E)})}};
 
 BIND.twin={label:'트윈링',sub:'Wire-O',place:null,
  hint:'트윈링(와이어-O): 루프 하나가 두 개의 사각 홀을 통과해요. 피치는 인치당 루프 수 기준.',
- fields:[{k:'pitch',t:'sel',label:'피치 (인치당 루프 수)',opts:[[8.47,'3:1 · 8.47mm'],[12.7,'2:1 · 12.7mm']],def:8.47},{k:'D',t:'sel',label:'와이어 지름',opts:INCH_D.map(v=>[v,v+'mm']),def:12.7},{k:'m',t:'range',label:'가장자리→홀 거리',min:3,max:9,step:.5,def:5.5,u:'mm'},{k:'color',t:'col',label:'와이어 색',list:COLS,def:'#c9cdd3'}],
- geo(E){const P=E.P,p=P.pitch,n=Math.max(1,Math.floor((E.L-14)/p)),y0=(E.L-(n-1)*p)/2;return{n,y0,p,q:p/4,xl:P.m*.35-P.D/2,w:clamp(P.D*.1,.8,2.2)}},
+ fields:[{k:'pitch',t:'sel',label:'피치 (인치당 루프 수)',opts:[[8.47,'3:1 · 8.47mm'],[12.7,'2:1 · 12.7mm']],def:8.47},{k:'D',t:'sel',label:'와이어 지름',opts:INCH_D.map(v=>[v,v+'mm']),def:12.7},{k:'m',t:'range',label:'가장자리→홀 거리',min:3,max:9,step:.5,def:5.5,u:'mm'},{k:'wire',t:'range',label:'와이어 굵기 (0 = 자동)',min:0,max:3,step:.1,def:0,u:'mm',fmt:v=>v?v+' mm':'자동'},{k:'end',t:'range',label:'양끝 여백',min:5,max:30,step:1,def:7,u:'mm'},{k:'color',t:'col',label:'와이어 색',list:COLS,def:'#c9cdd3'}],
+ geo(E){const P=E.P,p=P.pitch,n=Math.max(1,Math.floor((E.L-2*P.end)/p)),y0=(E.L-(n-1)*p)/2;return{n,y0,p,q:p/4,xl:P.m*.35-P.D/2,w:P.wire||clamp(P.D*.1,.8,2.2)}},
+ gut:[7,.12],
+ spec(E){const q=this.geo(E),P=E.P;return{rows:[['피치(루프 간격)',P.pitch+' mm'],['루프 수',q.n+'개'],['사각 홀','2개/루프 · '+Math.min(3,q.p*.3).toFixed(1)+' mm'],['와이어 지름',P.D+' mm'],['와이어 굵기',q.w.toFixed(1)+' mm'],['가장자리→홀',P.m+' mm']],cap:P.D*.8,capNote:'와이어 지름의 약 80%',warn:[]}},
+ spread(g,E){const q=this.geo(E),m=E.P.m;for(let k=0;k<q.n;k++){const c=q.y0+k*q.p;for(const sg of[-1,1]){const p=new Path2D();p.moveTo(-m,c+sg*q.q);p.lineTo(m,c+sg*q.q);wire(g,p,q.w,E.P.color,E)}}},
  holes(E){const g=this.geo(E),o=[],hs=Math.min(3,g.p*.3);for(let k=0;k<g.n;k++)for(const sg of[-1,1])o.push({d:E.P.m,s:g.y0+k*g.p+sg*g.q,w:hs,h:hs,c:0});return o},
  front(g,E){const q=this.geo(E),r=Math.min(q.q*.8,3);E.loc(g,()=>{for(let k=0;k<q.n;k++){const c=q.y0+k*q.p,m=E.P.m,p=new Path2D();p.moveTo(m,c-q.q);p.lineTo(q.xl+r,c-q.q);p.arcTo(q.xl,c-q.q,q.xl,c-q.q+r,r);p.lineTo(q.xl,c+q.q-r);p.arcTo(q.xl,c+q.q,q.xl+r,c+q.q,r);p.lineTo(m,c+q.q);wire(g,p,q.w,E.P.color,E)}})}};
 
 BIND.ring={label:'링',sub:'Ring / tie',place:'s',ghostReal:1,
  hint:'스파인 쪽을 클릭할 때마다 구멍이 뚫리고 링이 끼워져요. 아래 버튼으로 규격 배치도 가능.',
- fields:[{k:'style',t:'seg',label:'종류',opts:[['ring','금속 링'],['tie','케이블타이'],['cord','끈 고리']],def:'ring'},{k:'D',t:'range',label:'링 안지름',min:15,max:60,step:1,def:30,u:'mm'},{k:'m',t:'range',label:'가장자리→홀 거리',min:5,max:25,step:.5,def:12,u:'mm'},{k:'color',t:'col',label:'색',list:COLS.concat([]),def:'#c9cdd3'},{t:'btn',label:'2공 (ISO 838 · 80mm)',run:()=>{const L=spineInfo().L;doc.pts.ring=[{s:L/2-40},{s:L/2+40}];touch();commit()}},{t:'btn',label:'균등 3공',run:()=>autoPts('ring',3,.2)},{t:'btn',label:'균등 4공',run:()=>autoPts('ring',4,.14)}],
+ fields:[{k:'style',t:'seg',label:'종류',opts:[['ring','금속 링'],['tie','케이블타이'],['cord','끈 고리']],def:'ring'},{k:'shape',t:'seg',label:'금속 링 모양',opts:[['O','O링'],['D','D링'],['C','열린 C']],def:'O'},{k:'D',t:'range',label:'링 안지름',min:15,max:60,step:1,def:30,u:'mm'},{k:'m',t:'range',label:'가장자리→홀 거리',min:5,max:25,step:.5,def:12,u:'mm'},{k:'color',t:'col',label:'색',list:COLS.concat([]),def:'#c9cdd3'},{t:'btn',label:'2공 (ISO 838 · 80mm)',run:()=>{const L=spineInfo().L;doc.pts.ring=[{s:L/2-40},{s:L/2+40}];touch();commit()}},{t:'btn',label:'균등 3공',run:()=>autoPts('ring',3,.2)},{t:'btn',label:'균등 4공',run:()=>autoPts('ring',4,.14)}],
  holes(E){return E.pts.map(it=>({d:E.P.m,s:it.s,w:6,h:6,c:1}))},
  front(g,E){const P=E.P,R=P.D/2;E.loc(g,()=>{for(const it of E.pts){const cx=P.m-R+1.2,cy=it.s,p=new Path2D();
-  if(P.style==='ring'){p.arc(cx,cy,R,0,TAU);wire(g,p,2.2,P.color,E)}
+  if(P.style==='ring'){if(P.shape==='D'){const xe=P.m+1.2;p.moveTo(xe,cy-R);p.ellipse(xe,cy,R*1.3,R,0,-Math.PI/2,Math.PI/2,true);p.closePath()}else if(P.shape==='C')p.arc(cx,cy,R,.5,TAU-.5);else p.arc(cx,cy,R,0,TAU);wire(g,p,2.2,P.color,E)}
   else if(P.style==='cord'){p.arc(cx,cy,R,0,TAU);rope(g,p,2.6,P.color,shade(P.color,.45),E);const k=new Path2D();k.arc(P.m,cy,2.1,0,TAU);g.save();g.fillStyle=shade(P.color,-.1);g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=2*E.u;g.shadowOffsetY=1.5*E.u;g.fill(k);g.restore()}
   else{p.arc(cx,cy,R,.35,TAU-.35);wire(g,p,2.6,P.color,E,{cap:'butt'});
    const hd=new Path2D();rrect(hd,P.m-2.4,cy-2.4,5.2,4.8,1);g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=2*E.u;g.shadowOffsetY=1.5*E.u;g.fillStyle=shade(P.color,-.05);g.fill(hd);g.restore();g.strokeStyle=shade(P.color,-.35);g.lineWidth=.25;g.stroke(hd);
-   const tl=new Path2D();tl.moveTo(P.m+1,cy+2);tl.quadraticCurveTo(P.m+5,cy+8,P.m+3,cy+16);wire(g,tl,2.2,P.color,E,{cap:'butt'})}}})}};
+   const tl=new Path2D();tl.moveTo(P.m+1,cy+2);tl.quadraticCurveTo(P.m+5,cy+8,P.m+3,cy+16);wire(g,tl,2.2,P.color,E,{cap:'butt'})}}})},
+ gut:[6,.1],
+ spec(E){const P=E.P,a=sorted(E.pts),w=[];let rows=[['링 안지름',P.D+' mm'],['구멍 지름','6 mm'],['가장자리→홀',P.m+' mm'],['구멍 수',a.length+'개']];
+  if(a.length>=2){const d=[];for(let i=1;i<a.length;i++)d.push(a[i].s-a[i-1].s);rows.push(['홀 간격',d.map(v=>v.toFixed(1)).join(' / ')+' mm']);if(a.length===2)rows.push(['ISO 838 (2공, 80mm)',Math.abs(d[0]-80)<=.6?'적합 ✓':'불일치 ('+d[0].toFixed(1)+' mm)'])}
+  else w.push('링은 2개 이상 걸어야 책이 안정적이에요.');
+  if(P.m<8)w.push('홀이 가장자리에 가까워요 (권장 약 12mm). 찢어질 수 있어요.');
+  return{rows,cap:P.D*.8,capNote:'링 안지름의 약 80%',warn:w}},
+ spread(g,E){const P=E.P;for(const it of E.pts){const p=new Path2D();p.moveTo(-P.m-1.4,it.s);p.lineTo(P.m+1.4,it.s);if(P.style==='cord')rope(g,p,2.6,P.color,shade(P.color,.45),E);else wire(g,p,2.4,P.color,E)}}};
 
 BIND.cord={label:'끈 제본',sub:'Cord',place:'s',
  hint:'스파인을 클릭해 구멍을 뚫고 끈을 통과시켜요. 감아 엮기는 순서대로 이어지고, 묶기는 구멍마다 매듭이 생겨요.',
+ spec(E){const P=E.P;return{rows:[['끈 굵기',P.w+' mm'],['구멍 지름',Math.max(3,P.w+1).toFixed(1)+' mm'],['구멍 수',E.pts.length+'개'],['가장자리→홀',P.m+' mm']],cap:null,warn:E.pts.length<2?['끈 제본은 구멍 2개 이상이 안정적이에요.']:[]}},
  fields:[{k:'style',t:'seg',label:'방식',opts:[['wrap','감아 엮기'],['tie','구멍마다 묶기']],def:'wrap'},{k:'w',t:'range',label:'끈 굵기',min:.8,max:5,step:.1,def:2.6,u:'mm'},{k:'m',t:'range',label:'가장자리→홀 거리',min:3,max:14,step:.5,def:6,u:'mm'},{k:'tail',t:'range',label:'끈 꼬리 길이',min:8,max:60,step:1,def:26,u:'mm'},{k:'color',t:'col',label:'끈 색',list:COLS,def:'#2f9e6a'},{k:'color2',t:'col',label:'줄무늬 색',list:[['','없음']].concat(COLS),def:'#e9c53a'},{t:'btn',label:'균등 3개',run:()=>autoPts('cord',3,.12)},{t:'btn',label:'균등 4개',run:()=>autoPts('cord',4,.1)}],
  holes(E){return E.pts.map(it=>({d:E.P.m,s:it.s,w:Math.max(3,E.P.w+1),h:Math.max(3,E.P.w+1),c:1}))},
  back(g,E){const P=E.P;if(P.style!=='wrap')return;const a=sorted(E.pts);E.loc(g,()=>{for(let k=0;k<a.length-1;k++)rope(g,loopFB(P.m,a[k].s,a[k+1].s,-(P.w*1.1+1.5))[1],P.w,P.color,P.color2||null,E)})},
@@ -532,21 +551,23 @@ BIND.cord={label:'끈 제본',sub:'Cord',place:'s',
 
 BIND.thread={label:'실제본',sub:'Thread',place:null,
  hint:'실제본(자동): 일본식 철(구멍 사이를 잇고 가장자리를 감싸는 방식)과 연속 감침 중 선택해요.',
- fields:[{k:'style',t:'seg',label:'방식',opts:[['stab','일본식 철'],['whip','연속 감침']],def:'stab'},{k:'n',t:'range',label:'구멍 수 (일본식)',min:3,max:9,step:1,def:4,u:'개'},{k:'p',t:'range',label:'감침 간격',min:4,max:16,step:.5,def:7,u:'mm'},{k:'m',t:'range',label:'가장자리→홀 거리',min:5,max:16,step:.5,def:8,u:'mm'},{k:'w',t:'range',label:'실 굵기',min:.4,max:2.4,step:.1,def:.9,u:'mm'},{k:'tail',t:'range',label:'실 꼬리 길이',min:0,max:60,step:1,def:22,u:'mm'},{k:'color',t:'col',label:'실 색',list:COLS,def:'#161618'}],
+ fields:[{k:'style',t:'seg',label:'방식',opts:[['stab','일본식 철'],['whip','연속 감침']],def:'stab'},{k:'corner',t:'seg',label:'코너 감싸기 (일본식)',opts:[[0,'없음'],[1,'있음']],def:0},{k:'n',t:'range',label:'구멍 수 (일본식)',min:3,max:9,step:1,def:4,u:'개'},{k:'p',t:'range',label:'감침 간격',min:4,max:16,step:.5,def:7,u:'mm'},{k:'m',t:'range',label:'가장자리→홀 거리',min:5,max:16,step:.5,def:8,u:'mm'},{k:'w',t:'range',label:'실 굵기',min:.4,max:2.4,step:.1,def:.9,u:'mm'},{k:'tail',t:'range',label:'실 꼬리 길이',min:0,max:60,step:1,def:22,u:'mm'},{k:'color',t:'col',label:'실 색',list:COLS,def:'#161618'}],
  pos(E){const P=E.P;if(P.style==='whip'){const n=Math.max(2,Math.floor((E.L-12)/P.p)+1),y0=(E.L-(n-1)*P.p)/2;return[...Array(n)].map((_,k)=>y0+k*P.p)}return[...Array(P.n)].map((_,k)=>(k+.5)*E.L/P.n)},
  holes(E){const P=E.P,r=P.style==='whip'?.7:Math.max(1.1,P.w*.9);return this.pos(E).map(s=>({d:P.m*(P.style==='whip'?.5:1),s,w:r*2,h:r*2,c:1}))},
  back(g,E){const P=E.P;if(P.style!=='whip')return;const a=this.pos(E),m=P.m*.5;E.loc(g,()=>{for(let k=0;k<a.length-1;k++)thread(g,loopFB(m,a[k],a[k+1],-(P.w*1.2+.8))[1],P.w,P.color,E)})},
+ spec(E){const P=E.P,a=this.pos(E),rows=[['방식',P.style==='whip'?'연속 감침':'일본식 철 '+a.length+'공'],['구멍 수',a.length+'개'],['가장자리→홀',(P.m*(P.style==='whip'?.5:1)).toFixed(1)+' mm'],['실 굵기',P.w+' mm']];if(a.length>1)rows.splice(2,0,['구멍 간격',(a[1]-a[0]).toFixed(1)+' mm']);return{rows,cap:null,warn:P.style==='stab'&&P.m<6?['홀이 가장자리에 너무 가까우면 찢어질 수 있어요 (일본식은 보통 8~12mm).']:[]}},
  front(g,E){const P=E.P,a=this.pos(E);E.loc(g,()=>{
   if(P.style==='whip'){const m=P.m*.5;for(let k=0;k<a.length-1;k++)thread(g,loopFB(m,a[k],a[k+1],-(P.w*1.2+.8))[0],P.w,P.color,E);return}
   const m=P.m,s0=a[0],s1=a[a.length-1];
   const ln=new Path2D();ln.moveTo(m,s0);ln.lineTo(m,s1);thread(g,ln,P.w,P.color,E);
   for(const s of a){const p=new Path2D();p.moveTo(m,s);p.bezierCurveTo(m*.5,s+P.w*.2,-P.w*.4,s+P.w*.5,-P.w*1.1,s+P.w*1.2);thread(g,p,P.w,P.color,E)}
   const hd=new Path2D();hd.moveTo(m,s0);hd.bezierCurveTo(m*.5,s0-2,-P.w*.4,s0-3,-P.w*1.1,s0-4.5);thread(g,hd,P.w,P.color,E);
+  if(P.corner){for(const[sa,sb,sg]of[[s0,0,1],[s1,E.L,-1]]){const cw=new Path2D();cw.moveTo(m,sa);cw.lineTo(m,sb+sg*1.2);cw.quadraticCurveTo(m*.4,sb,-P.w*1.1,sb+sg*.4);thread(g,cw,P.w,P.color,E)}}
   if(P.tail>0){const L=E.L;for(const o of[-1.3,1.3]){const p=new Path2D();p.moveTo(m,s1);p.lineTo(m,L-1.5);p.bezierCurveTo(m,L+P.tail*.25,m-3+o*2,L+P.tail*.55,-P.tail*.12+o*3,L+P.tail*(1+o*.08));thread(g,p,P.w,P.color,E)}}})}};
 
 BIND.stitch={label:'손바느질',sub:'Hand stitch',place:'draw',
  hint:'표지 위를 그리듯 드래그하면 그린 선을 따라 실 스티치가 놓여요.',
- fields:[{k:'style',t:'seg',label:'스티치',opts:[['run','러닝'],['back','백스티치'],['cross','십자']],def:'run'},{k:'len',t:'range',label:'스티치 길이',min:2,max:14,step:.5,def:6,u:'mm'},{k:'w',t:'range',label:'실 굵기',min:.4,max:2.4,step:.1,def:.9,u:'mm'},{k:'color',t:'col',label:'실 색',list:COLS,def:'#d6372b'},{t:'btn',label:'스티치 모두 지우기',run:()=>{doc.pts.stitch=[];touch();commit()}}],
+ fields:[{k:'style',t:'seg',label:'스티치',opts:[['run','러닝'],['back','백스티치'],['cross','십자'],['chain','체인']],def:'run'},{k:'len',t:'range',label:'스티치 길이',min:2,max:14,step:.5,def:6,u:'mm'},{k:'w',t:'range',label:'실 굵기',min:.4,max:2.4,step:.1,def:.9,u:'mm'},{k:'color',t:'col',label:'실 색',list:COLS,def:'#d6372b'},{t:'btn',label:'스티치 모두 지우기',run:()=>{doc.pts.stitch=[];touch();commit()}}],
  front(g,E){for(const st of E.pts)stitchDraw(g,E,st)}};
 function resample(pts,step){const o=[pts[0]];let acc=0,prev=pts[0];for(let i=1;i<pts.length;i++){let a=prev,b=pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);while(acc+d>=step){const t=(step-acc)/d;a=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];o.push(a);d=Math.hypot(b[0]-a[0],b[1]-a[1]);acc=0}acc+=d;prev=b}if(o.length<2)o.push(pts[pts.length-1]);return o}
 function subPath(rs,s0,s1,step){const p=new Path2D();let started=false;for(let i=Math.floor(s0/step);i<=Math.ceil(s1/step)&&i<rs.length;i++){const q=rs[Math.max(0,i)];if(!started){p.moveTo(q[0],q[1]);started=true}else p.lineTo(q[0],q[1])}return p}
@@ -555,13 +576,15 @@ function stitchDraw(g,E,st){
  const holes=[];
  if(st.style==='run'){for(let s=0;s<tot;s+=L*2){const e=Math.min(tot,s+L);if(e-s<L*.3)break;thread(g,subPath(rs,s,e,step),w,col,E);holes.push(rs[Math.round(s/step)],rs[Math.min(rs.length-1,Math.round(e/step))])}}
  else if(st.style==='back'){for(let s=0;s<tot;s+=L){const e=Math.min(tot,s+L-w*.5);if(e-s<L*.3)break;thread(g,subPath(rs,s,e,step),w,col,E);holes.push(rs[Math.round(s/step)])}}
+ else if(st.style==='chain'){for(let s=0;s<tot;s+=L*.8){const i=Math.round(s/step),a=rs[i],b=rs[Math.min(rs.length-1,i+2)],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),p=new Path2D();p.ellipse(a[0]+Math.cos(ang)*L*.35,a[1]+Math.sin(ang)*L*.35,L*.55,L*.28,ang,0,TAU);thread(g,p,w,col,E)}}
  else{for(let s=0;s<tot;s+=L){const i=Math.round(s/step),a=rs[i],b=rs[Math.min(rs.length-1,i+2)],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),r=L*.42;for(const o of[Math.PI/4,-Math.PI/4]){const p=new Path2D();p.moveTo(a[0]-Math.cos(ang+o)*r,a[1]-Math.sin(ang+o)*r);p.lineTo(a[0]+Math.cos(ang+o)*r,a[1]+Math.sin(ang+o)*r);thread(g,p,w,col,E)}}}
  g.save();g.fillStyle='rgba(30,20,10,.55)';for(const q of holes){g.beginPath();g.arc(q[0],q[1],w*.42,0,TAU);g.fill()}g.restore()}
 
 BIND.screw={label:'나사·리벳',sub:'Post / rivet',place:'s',ghostReal:1,
  hint:'스파인 쪽을 클릭하면 나사못(시카고 스크류)이나 리벳이 박혀요.',
- fields:[{k:'style',t:'seg',label:'종류',opts:[['slot','슬롯 나사'],['dome','리벳(돔)'],['hex','육각']],def:'slot'},{k:'D',t:'range',label:'머리 지름',min:5,max:16,step:.5,def:9,u:'mm'},{k:'m',t:'range',label:'가장자리→홀 거리',min:4,max:18,step:.5,def:8,u:'mm'},{k:'color',t:'col',label:'금속',list:METAL.concat([['#b5894a','황동']]),def:'#c9cdd3'},{t:'btn',label:'균등 2개',run:()=>autoPts('screw',2,.2)},{t:'btn',label:'균등 3개',run:()=>autoPts('screw',3,.15)}],
+ fields:[{k:'style',t:'seg',label:'종류',opts:[['slot','슬롯 나사'],['dome','리벳(돔)'],['hex','육각']],def:'slot'},{k:'D',t:'range',label:'머리 지름',min:5,max:16,step:.5,def:9,u:'mm'},{k:'grip',t:'range',label:'포스트 길이 (조일 수 있는 두께)',min:3,max:40,step:1,def:12,u:'mm'},{k:'m',t:'range',label:'가장자리→홀 거리',min:4,max:18,step:.5,def:8,u:'mm'},{k:'color',t:'col',label:'금속',list:METAL.concat([['#b5894a','황동']]),def:'#c9cdd3'},{t:'btn',label:'균등 2개',run:()=>autoPts('screw',2,.2)},{t:'btn',label:'균등 3개',run:()=>autoPts('screw',3,.15)}],
  holes(E){return E.pts.map(it=>({d:E.P.m,s:it.s,w:3,h:3,c:1}))},
+ spec(E){const P=E.P;return{rows:[['머리 지름',P.D+' mm'],['포스트 길이',P.grip+' mm'],['개수',E.pts.length+'개'],['가장자리→홀',P.m+' mm']],cap:P.grip,capNote:'포스트 길이 = 한계 두께',warn:E.pts.length<2?['포스트는 2개 이상 써야 페이지가 돌아가지 않아요.']:[]}},
  front(g,E){const P=E.P,r=P.D/2;E.loc(g,()=>{for(const it of E.pts){const cx=P.m,cy=it.s;g.save();g.shadowColor='rgba(0,0,0,.42)';g.shadowBlur=3*E.u;g.shadowOffsetX=1.6*E.u;g.shadowOffsetY=2.2*E.u;
   const path=new Path2D();if(P.style==='hex')poly(path,[...Array(6)].map((_,i)=>[cx+Math.cos(i/6*TAU)*r*1.05,cy+Math.sin(i/6*TAU)*r*1.05]));else path.arc(cx,cy,r,0,TAU);
   g.fillStyle=shade(P.color,-.3);g.fill(path);g.shadowColor='transparent';
@@ -571,7 +594,46 @@ BIND.screw={label:'나사·리벳',sub:'Post / rivet',place:'s',ghostReal:1,
   else if(P.style==='dome'){const hl=new Path2D();hl.arc(cx,cy,r*.5,Math.PI*1.1,Math.PI*1.75);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=r*.12;g.lineCap='round';g.stroke(hl)}
   else{const ring=new Path2D();ring.arc(cx,cy,r*.38,0,TAU);g.strokeStyle=shade(P.color,-.4);g.lineWidth=r*.1;g.stroke(ring)}
   g.restore()}})}};
-const BIND_ORDER=['none','saddle','side','spiral','twin','ring','cord','thread','stitch','screw'];
+
+BIND.perfect={label:'무선 제본',sub:'Perfect bound',place:null,shade:'fold',gut:[16,.32],
+ hint:'무선(접착) 제본: 속지 등을 스파인에서 접착하고 표지로 감싸는 방식이에요. 표지에 접히는 홈(힌지)이 생겨요.',
+ fields:[{k:'hinge',t:'range',label:'힌지 홈 위치 (책등에서)',min:3,max:14,step:.5,def:7,u:'mm'},{k:'glue',t:'col',label:'접착제 색',list:[['#efe3b9','PVA'],['#d8c58a','핫멜트'],['#f6f6f2','PUR']],def:'#efe3b9'}],
+ spec(E){const t=layerT().total;return{rows:[['접착면','스파인 전체 길이 '+E.L.toFixed(0)+' mm'],['힌지 홈',E.P.hinge+' mm'],['책등 두께','약 '+t.toFixed(1)+' mm']],cap:null,warn:t<2?['책등이 약 2mm보다 얇으면 접착 면적이 작아 무선 제본은 잘 안 쓰여요 (중철/실제본 권장).']:[]}},
+ front(g,E){const P=E.P;E.loc(g,()=>{const cr=new Path2D();cr.moveTo(P.hinge,0);cr.lineTo(P.hinge,E.L);g.save();g.lineCap='butt';g.strokeStyle='rgba(30,20,10,.3)';g.lineWidth=.5;g.stroke(cr);g.translate(.6,0);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=.4;g.stroke(cr);g.restore();
+  g.save();g.fillStyle=P.glue;g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=1.2*E.u;g.beginPath();g.moveTo(0,0);for(let y=0;y<=E.L;y+=1.5)g.lineTo(-.15-hash2(y|0,7,1)*.8,y);g.lineTo(0,E.L);g.fill();g.restore()})},
+ spread(g,E){const P=E.P;g.save();g.fillStyle=P.glue;g.globalAlpha=.9;g.fillRect(-.5,0,1,E.L);g.restore()}};
+
+BIND.hard={label:'양장 제본',sub:'Hardcover',place:null,gut:[10,.22],
+ hint:'양장(하드커버): 표지 보드에 천을 입힌 책등이 있고, 책등에서 조금 떨어진 곳에 조인트 홈이 있어요.',
+ fields:[{k:'cloth',t:'range',label:'책등 천 폭',min:12,max:40,step:1,def:22,u:'mm'},{k:'hinge',t:'range',label:'조인트 홈 위치 (책등에서)',min:5,max:12,step:.5,def:8,u:'mm'},{k:'color',t:'col',label:'천 색',list:COLS,def:'#2f55c8'}],
+ spec(E){const P=E.P;return{rows:[['천 폭',P.cloth+' mm'],['조인트 홈',P.hinge+' mm'],['책등 두께','약 '+layerT().total.toFixed(1)+' mm']],cap:null,warn:P.hinge>=P.cloth?['조인트 홈은 천 폭 안쪽에 있어야 해요.']:[]}},
+ front(g,E){const P=E.P;E.loc(g,()=>{const c=new Path2D();c.rect(0,0,P.cloth,E.L);g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=2.4*E.u;g.shadowOffsetX=1*E.u;g.shadowOffsetY=1.4*E.u;g.fillStyle=P.color;g.fill(c);g.restore();
+  g.save();g.clip(c);g.globalAlpha=.09;g.lineWidth=.12;g.strokeStyle='#000';g.beginPath();for(let x=.6;x<P.cloth;x+=.6){g.moveTo(x,0);g.lineTo(x,E.L)}for(let y=.6;y<E.L;y+=.6){g.moveTo(0,y);g.lineTo(P.cloth,y)}g.stroke();g.globalAlpha=1;
+  const lg=g.createLinearGradient(0,0,P.cloth,0);lg.addColorStop(0,'rgba(0,0,0,.18)');lg.addColorStop(.35,'rgba(255,255,255,.1)');lg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=lg;g.fillRect(0,0,P.cloth,E.L);g.restore();
+  const gr=new Path2D();gr.moveTo(P.hinge,0);gr.lineTo(P.hinge,E.L);g.save();g.lineCap='butt';g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=.6;g.stroke(gr);g.translate(.7,0);g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=.4;g.stroke(gr);g.restore();
+  g.save();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=.35;g.beginPath();g.moveTo(P.cloth,0);g.lineTo(P.cloth,E.L);g.stroke();g.restore()})},
+ spread(g,E){const P=E.P;for(const sg of[-1,1]){const gr=new Path2D();gr.moveTo(sg*P.hinge,0);gr.lineTo(sg*P.hinge,E.L);g.save();g.lineCap='butt';g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=.6;g.stroke(gr);g.translate(sg*.7,0);g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=.4;g.stroke(gr);g.restore()}}};
+
+BIND.clip={label:'바인더 클립',sub:'Binder clip',place:'s',ghostReal:1,
+ hint:'스파인 쪽을 클릭할 때마다 바인더 클립이 물려요. 구멍을 뚫지 않는 가장 간단한 임시 제본이에요.',
+ fields:[{k:'size',t:'sel',label:'클립 폭',opts:[[15,'15mm'],[19,'19mm'],[25,'25mm'],[32,'32mm'],[41,'41mm'],[51,'51mm']],def:32},{k:'color',t:'col',label:'클립 색',list:COLS,def:'#161618'},{k:'wire',t:'col',label:'손잡이 금속',list:METAL,def:'#c9cdd3'},{t:'btn',label:'양끝 2개',run:()=>{const L=spineInfo().L,z=params('clip').size;doc.pts.clip=[{s:+(z/2+8).toFixed(1)},{s:+(L-z/2-8).toFixed(1)}];touch();commit();rebuildUI()}}],
+ spec(E){const P=E.P,n=E.pts.length;return{rows:[['클립 폭',P.size+' mm'],['개수',n+'개'],['물리는 깊이','약 '+(P.size*.55).toFixed(0)+' mm']],cap:P.size*.45,capNote:'클립 폭의 약 45% 가정 (제품마다 달라요)',warn:n<1?['클립을 하나 이상 놓아주세요.']:[]}},
+ front(g,E){const P=E.P,z=P.size,dep=z*.55;E.loc(g,()=>{for(const it of E.pts){
+  for(const sg of[-1,1]){const p=new Path2D();p.moveTo(dep*.2,it.s+sg*z*.34);p.bezierCurveTo(-z*.25,it.s+sg*z*.5,-z*.8,it.s+sg*z*.32,-z*.78,it.s+sg*z*.1);wire(g,p,Math.max(.9,z*.045),P.wire,E)}
+  const b=new Path2D();rrect(b,-1,it.s-z/2,dep+1,z,Math.min(1.6,z*.06));g.save();g.shadowColor='rgba(0,0,0,.42)';g.shadowBlur=3*E.u;g.shadowOffsetX=1.4*E.u;g.shadowOffsetY=2*E.u;
+  const lg=g.createLinearGradient(-1,0,dep,0);lg.addColorStop(0,shade(P.color,.3));lg.addColorStop(.45,P.color);lg.addColorStop(1,shade(P.color,-.35));g.fillStyle=lg;g.fill(b);g.restore();
+  g.save();g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=.35;g.beginPath();g.moveTo(dep*.82,it.s-z/2+1);g.lineTo(dep*.82,it.s+z/2-1);g.stroke();g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=.3;g.beginPath();g.moveTo(-.2,it.s-z/2);g.lineTo(-.2,it.s+z/2);g.stroke();g.restore()}})}};
+
+BIND.file={label:'2공 파일',sub:'Prong fastener',place:null,
+ hint:'2공 파일 파스너(공철): ISO 838 규격 2공(지름 6mm · 간격 80mm · 가장자리 12mm) 위치에 금속 바가 놓여요.',
+ fields:[{k:'prong',t:'sel',label:'프롱 유효 높이',opts:[[25,'25mm'],[50,'50mm'],[75,'75mm']],def:25},{k:'color',t:'col',label:'금속',list:METAL,def:'#c9cdd3'}],
+ sp(E){const c=E.L/2;return[c-40,c+40]},
+ holes(E){return this.sp(E).map(s=>({d:12,s,w:6,h:6,c:1}))},
+ spec(E){return{rows:[['구멍 지름','6 mm'],['구멍 간격','80 mm (ISO 838)'],['가장자리→홀','12 mm'],['프롱 높이',E.P.prong+' mm']],cap:E.P.prong,capNote:'프롱 유효 높이',warn:E.L<100?['스파인 길이가 100mm보다 짧아 2공(80mm)이 너무 가장자리에 붙어요.']:[]}},
+ front(g,E){const P=E.P,a=this.sp(E);E.loc(g,()=>{const b=new Path2D();rrect(b,12-5,a[0]-9,10,a[1]-a[0]+18,2);g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=3*E.u;g.shadowOffsetX=1.4*E.u;g.shadowOffsetY=2*E.u;const lg=g.createLinearGradient(7,0,17,0);lg.addColorStop(0,shade(P.color,.4));lg.addColorStop(.5,P.color);lg.addColorStop(1,shade(P.color,-.35));g.fillStyle=lg;g.fill(b);g.restore();
+  for(const s of a){const c=new Path2D();c.arc(12,s,2.3,0,TAU);g.save();g.fillStyle=shade(P.color,-.25);g.fill(c);const c2=new Path2D();c2.arc(11.6,s-.3,1.5,0,TAU);g.fillStyle=shade(P.color,.45);g.fill(c2);g.restore()}})},
+ spread(g,E){const a=this.sp(E);for(const s of a){const c=new Path2D();c.arc(12,s,1.6,0,TAU);g.save();g.fillStyle=E.P.color;g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=2*E.u;g.shadowOffsetY=1*E.u;g.fill(c);g.restore()}}};
+const BIND_ORDER=['none','saddle','side','spiral','twin','ring','cord','thread','stitch','screw','perfect','hard','clip','file'];
 function autoPts(type,n,m){const L=spineInfo().L;doc.pts[type]=evenS(L,n,Math.max(8,L*m));touch();commit();rebuildUI()}
 
 /* =====================================================================
@@ -585,7 +647,7 @@ function layerT(){const c=ST[doc.cover.id],i=ST[doc.inner.id],tc=thickOf(c,gsmOf
 function layerOverflow(e){const W=doc.w,H=doc.h;for(const l of doc.layers){const r=layerRect(l);e.l=Math.max(e.l,-r.x+6);e.t=Math.max(e.t,-r.y+6);e.r=Math.max(e.r,r.x+r.w-W+6);e.b=Math.max(e.b,r.y+r.h-H+6)}return e}
 let freezeEx=null;
 function extras(){if(freezeEx)return freezeEx;const P=params(doc.bind),e={l:6,r:6,t:6,b:6},side={left:'l',right:'r',top:'t',bottom:'b'}[doc.spine];let o=6;
- switch(doc.bind){case'spiral':case'twin':o=P.D*.7+6;break;case'ring':o=P.D+10;break;case'cord':o=P.tail+6;break;case'thread':o=8;break}
+ switch(doc.bind){case'spiral':case'twin':o=P.D*.7+6;break;case'ring':o=P.D+10;break;case'clip':o=P.size*.8+6;break;case'hard':o=8;break;case'file':o=10;break;case'cord':o=P.tail+6;break;case'thread':o=8;break}
  e[side]=o;
  if(doc.bind==='thread'&&P.style==='stab'&&P.tail>0){const k={left:'b',right:'t',top:'l',bottom:'r'}[doc.spine];e[k]=Math.max(e[k],P.tail+8)}
  return layerOverflow(e)}
@@ -696,13 +758,39 @@ function renderScene(g,w,hh,L,opt){
  hwPass(g,L,'front');
  g.restore()}
 
+/* ---------- open-spread view ---------- */
+let viewMode='cover';
+function renderSpread(g,w,hh,opt){
+ opt=opt||{};const info=spineInfo(),D=info.D,L=info.L,T=layerT(),b=BIND[doc.bind],W=doc.w,H=doc.h;
+ const padmm=14,bw=D*2+padmm*2,bh=L+padmm*2,pp=(opt.pad!==undefined?opt.pad:44*DPR),s=Math.min((w-pp*2)/bw,(hh-pp*2)/bh),u=s/3;
+ const X0=w/2,Y0=(hh-L*s)/2,Dp=Math.round(D*s),Lp=Math.round(L*s);
+ g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,hh);if(!opt.transparent)drawBg(g,w,hh,s);
+ const sh=doc.shadow,ep=clamp(T.i/2*s*doc.tilt*.85,.6*u,40*u),ec=clamp((T.i/2+T.c)*s*doc.tilt*.85,.8*u,50*u);
+ // faces in spine-local frame
+ const Wp=Math.round(W*s),Hp=Math.round(H*s),face=composeFace('inner',Wp,Hp,s,T,opt.nocache),loc=cv(Dp,Lp),lg=loc.getContext('2d');
+ lg.rotate(-info.ang);lg.translate(-info.ox*s,-info.oy*s);lg.drawImage(face,0,0);
+ const board=colOf(doc.cover),paper=colOf(doc.inner);
+ for(const sg of[-1,1]){
+  g.save();g.translate(X0,Y0);if(sg<0)g.scale(-1,1);
+  // cover board underneath, then page stack
+  g.shadowColor=`rgba(26,18,8,${.32*sh})`;g.shadowBlur=(8+ec*.4)*u/3*3;g.shadowOffsetX=ec*.5+4*u;g.shadowOffsetY=ec*.6+6*u;g.fillStyle=shade(board,-.08);g.fillRect(0,ec*.3,Dp+ec*.5,Lp+ec*.6);
+  g.shadowColor='transparent';g.fillStyle=shade(paper,-.14);g.fillRect(0,ep*.8,Dp+ep,Lp+ep*.2);
+  g.strokeStyle='rgba(0,0,0,.09)';g.lineWidth=Math.max(.6,s/5);const n=Math.min(doc.sheets,Math.floor(ep/1.2));for(let i=1;i<n;i++){const t=ep*i/n;g.beginPath();g.moveTo(Dp+t,t);g.lineTo(Dp+t,Lp+t);g.moveTo(0,Lp+t);g.lineTo(Dp+t,Lp+t);g.stroke()}
+  g.shadowColor=`rgba(26,18,8,${.34*sh})`;g.shadowBlur=2.4*u;g.shadowOffsetX=.8*u;g.shadowOffsetY=1.2*u;g.drawImage(loc,0,0);g.restore()}
+ // gutter shading
+ const gut=(b&&b.gut)||[10,.2],gw=gut[0]*s;
+ const gg=g.createLinearGradient(X0-gw,0,X0+gw,0);gg.addColorStop(0,'rgba(20,15,10,0)');gg.addColorStop(.5,`rgba(20,15,10,${gut[1]})`);gg.addColorStop(1,'rgba(20,15,10,0)');g.fillStyle=gg;g.fillRect(X0-gw,Y0,gw*2,Lp);
+ // hardware
+ if(b&&b.spread){const E=envFor(null,{s,ox:X0,oy:Y0});E.s=s;E.u=u;E.loc=(gg2,fn)=>fn();g.save();g.setTransform(s,0,0,s,X0,Y0);b.spread(g,E);g.restore()}
+ g.restore()}
+
 /* =====================================================================
    overlay (cursor ghost, selection)
    ===================================================================== */
 let tool='select',drag=null,cutDef={sh:'circle',w:20,h:20,ratio:1,rot:0,thru:false},paperTarget='cover',catSel='all',query='',activeTab='paper',selTextIdx=-1,spaceDown=false;
-function hwItemPos(type,it){const P=params(type);if(it.x!==undefined)return[it.x,it.y];const d=type==='saddle'?1.4:P.m;return toVis(d,it.s)}
+function hwItemPos(type,it){const P=params(type);if(it.x!==undefined)return[it.x,it.y];const d=type==='saddle'?1.4:type==='clip'?P.size*.3:P.m;return toVis(d,it.s)}
 function drawOverlay(){
- og.setTransform(1,0,0,1,0,0);og.clearRect(0,0,CW,CH);const L=LAY,s=L.s;og.setTransform(s,0,0,s,L.ox,L.oy);
+ og.setTransform(1,0,0,1,0,0);og.clearRect(0,0,CW,CH);if(viewMode==='spread')return;const L=LAY,s=L.s;og.setTransform(s,0,0,s,L.ox,L.oy);
  const ac='#ff5a2b',lw=1.4*DPR/s;
  og.lineWidth=lw;og.strokeStyle=ac;
  // selection
@@ -726,7 +814,7 @@ function ghostCut(c){og.save();og.fillStyle='rgba(255,90,43,.12)';const p=cutPat
 function textBox(t){const g=hitCtx;g.font=`${t.wt} 100px ${t.font}`;const lines=String(t.t).split('\n');let w=0;for(const l of lines)w=Math.max(w,g.measureText(l).width);const k=t.size/100;return{x:t.x,y:t.y,w:w*k+t.ls*Math.max(...lines.map(l=>l.length))+2,h:lines.length*t.size*1.18,rot:t.rot||0}}
 function inText(t,x,y){const b=textBox(t),a=-(b.rot||0)*Math.PI/180,dx=x-b.x,dy=y-b.y,rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(rx)<=b.w/2+1&&Math.abs(ry)<=b.h/2+1}
 function makeCut(x,y){return{L:cutDef.L||0,sh:cutDef.sh,x:+x.toFixed(2),y:+y.toFixed(2),w:cutDef.w,h:cutDef.w*cutDef.ratio,rot:cutDef.rot,thru:cutDef.thru}}
-function placeItem(x,y){const b=BIND[doc.bind];if(!b)return null;if(b.place==='s'){const[,s]=toSp(x,y),L=spineInfo().L,pad=doc.bind==='saddle'?params('saddle').crown/2+3:6;return{s:+clamp(s,pad,L-pad).toFixed(1)}}if(b.place==='xy'){const P=params('side'),t=tang(),a=Math.atan2(t[1],t[0])*180/Math.PI+P.ang;return{x:+x.toFixed(1),y:+y.toFixed(1),a:Math.round(a)}}return null}
+function placeItem(x,y){const b=BIND[doc.bind];if(!b)return null;if(b.place==='s'){const[,s]=toSp(x,y),L=spineInfo().L,pad=doc.bind==='saddle'?params('saddle').crown/2+3:doc.bind==='clip'?params('clip').size/2+2:6;return{s:+clamp(s,pad,L-pad).toFixed(1)}}if(b.place==='xy'){const P=params('side'),t=tang(),a=Math.atan2(t[1],t[0])*180/Math.PI+P.ang;return{x:+x.toFixed(1),y:+y.toFixed(1),a:Math.round(a)}}return null}
 
 /* =====================================================================
    pointer interaction
@@ -735,14 +823,14 @@ function mm(e){const r=oc.getBoundingClientRect(),px=(e.clientX-r.left)*DPR,py=(
 function hitAny(x,y){
  for(let i=doc.texts.length-1;i>=0;i--)if(inText(doc.texts[i],x,y))return{k:'text',i};
  for(let i=doc.cuts.length-1;i>=0;i--)if(inCut(doc.cuts[i],x,y))return{k:'cut',i};
- for(const t of['saddle','side','ring','screw','cord']){const a=doc.pts[t];for(let i=a.length-1;i>=0;i--){const[px,py]=hwItemPos(t,a[i]);if(Math.hypot(px-x,py-y)<6)return{k:'hw',t,i}}}
+ for(const t of['saddle','side','ring','screw','cord','clip']){const a=doc.pts[t]||[];for(let i=a.length-1;i>=0;i--){const[px,py]=hwItemPos(t,a[i]);if(Math.hypot(px-x,py-y)<6)return{k:'hw',t,i}}}
  const st=doc.pts.stitch;for(let i=st.length-1;i>=0;i--)if(st[i].pts.some(q=>Math.hypot(q[0]-x,q[1]-y)<3))return{k:'hw',t:'stitch',i};
  for(let i=doc.layers.length-1;i>=0;i--){const r=layerRect(doc.layers[i]);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return{k:'layer',i}}
  return null}
 function delItem(h){if(!h)return;if(h.k==='text')doc.texts.splice(h.i,1);else if(h.k==='cut')doc.cuts.splice(h.i,1);else if(h.k==='hw')doc.pts[h.t].splice(h.i,1);else if(h.k==='layer'){doc.layers.splice(h.i,1);selLayer=Math.max(0,h.i-1)}sel=null;selTextIdx=-1;commit();rebuildUI();touch()}
 oc.addEventListener('contextmenu',e=>e.preventDefault());
 oc.addEventListener('pointerdown',e=>{
- oc.setPointerCapture(e.pointerId);const p=mm(e);LAY=layout();
+ if(viewMode==='spread')return;oc.setPointerCapture(e.pointerId);const p=mm(e);LAY=layout();
  if(e.button===1||spaceDown){drag={k:'pan',x0:e.clientX,y0:e.clientY,px:V.px,py:V.py};return}
  if(e.button===2||e.altKey){const h=hitAny(p.x,p.y);if(h)delItem(h);return}
  if(e.button!==0)return;
@@ -752,7 +840,7 @@ oc.addEventListener('pointerdown',e=>{
  }else if(tool==='bind'){
   const b=BIND[doc.bind];if(!b||!b.place)return;
   if(b.place==='draw'){drag={k:'stitch',pts:[[+p.x.toFixed(2),+p.y.toFixed(2)]]}}
-  else{const it=placeItem(p.x,p.y);if(!it)return;doc.pts[doc.bind].push(it);const i=doc.pts[doc.bind].length-1;sel={k:'hw',t:doc.bind,i};drag={k:'hwmove',t:doc.bind,i};touch()}
+  else{const it=placeItem(p.x,p.y);if(!it)return;(doc.pts[doc.bind]=doc.pts[doc.bind]||[]).push(it);const i=doc.pts[doc.bind].length-1;sel={k:'hw',t:doc.bind,i};drag={k:'hwmove',t:doc.bind,i};touch()}
  }else{
   const h=hitAny(p.x,p.y);sel=h;
   if(h){if(h.k==='text'){selTextIdx=h.i;if(activeTab==='text')BUILD.text()}
@@ -787,7 +875,7 @@ oc.addEventListener('pointerup',e=>{
 });
 function smooth(pts){let q=pts;for(let it=0;it<2;it++){const o=[q[0]];for(let i=0;i<q.length-1;i++){const a=q[i],b=q[i+1];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}o.push(q[q.length-1]);q=o}return q.map(p=>[+p[0].toFixed(2),+p[1].toFixed(2)])}
 oc.addEventListener('pointerleave',()=>{hover=null;needO=true});
-oc.addEventListener('wheel',e=>{e.preventDefault();const p=mm(e);LAY=layout();const bx=p.x,by=p.y;V.k=clamp(V.k*Math.exp(-e.deltaY*.0015),.35,8);const L2=layout();V.px+=(p.px-L2.ox)-bx*L2.s;V.py+=(p.py-L2.oy)-by*L2.s;touch()},{passive:false});
+oc.addEventListener('wheel',e=>{e.preventDefault();if(viewMode==='spread')return;const p=mm(e);LAY=layout();const bx=p.x,by=p.y;V.k=clamp(V.k*Math.exp(-e.deltaY*.0015),.35,8);const L2=layout();V.px+=(p.px-L2.ox)-bx*L2.s;V.py+=(p.py-L2.oy)-by*L2.s;touch()},{passive:false});
 addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea,select'))return;
  if(e.code==='Space'){spaceDown=true;oc.style.cursor='grab';e.preventDefault()}
@@ -913,6 +1001,18 @@ BUILD.layers=function(){
  P.append(h('p',{class:'note'},'타공 탭에서 “뚫을 종이”를 겹으로 바꾸면 그 겹에만 구멍이 뚫려요. 글자도 글자 탭에서 겹을 골라 인쇄할 수 있어요.'))}
 
 /* ---------- bind tab ---------- */
+function fitCard(b){
+ if(!b.spec)return null;const E=envFor(null,LAY),sp=b.spec(E);let t=layerT().total,extra=0;const reach=E.P.m||0;
+ for(const l of doc.layers){const o=l.off||0;if(o<=reach&&reach<=o+l.depth)extra+=thickOf(ST[l.id],gsmOf(l))*(l.count||1)}
+ t+=extra;
+ const box=h('div',{class:'spec'});
+ for(const[k,v]of sp.rows)box.append(h('div',{class:'m'},h('span',null,k),h('span',null,String(v))));
+ box.append(h('div',{class:'m'},h('span',null,'묶는 두께'),h('span',null,t.toFixed(2)+' mm'+(extra?' (겹침 포함)':''))));
+ if(sp.cap!=null){const r=t/sp.cap,cls=r<=.8?'ok':r<=1?'warn':'bad',msg=r<=.8?'여유 있게 들어가요':r<=1?'한계에 가까워요':'두께 초과 – 지름·길이를 키우거나 장수를 줄이세요';
+  box.append(h('div',{class:'m'},h('span',null,'권장 최대 두께'),h('span',null,'≈ '+sp.cap.toFixed(1)+' mm')));
+  box.append(h('div',{class:'v '+cls},`${msg} (${(r*100).toFixed(0)}%)`),h('div',{class:'note',style:'margin-top:4px'},'기준: '+sp.capNote+'. 경험칙이라 실제 제품·제조사 표와 다를 수 있어요.'))}
+ for(const w of sp.warn||[])box.append(h('div',{class:'v warn'},w));
+ return sec('규격 · 적합성',null,box)}
 BUILD.bind=function(){
  const P=pg.bind;P.innerHTML='';const b=BIND[doc.bind];
  const grid=h('div',{class:'grid g2'});for(const k of BIND_ORDER){const x=BIND[k];grid.append(h('button',{class:'bd'+(doc.bind===k?' on':''),onclick:()=>{doc.bind=k;sel=null;touch();commit();BUILD.bind();updHint();setTool(BIND[k].place?'bind':tool==='bind'?'select':tool)}},x.label,h('small',null,x.sub||'')))}
@@ -928,6 +1028,7 @@ BUILD.bind=function(){
   else if(f.t==='col')body.append(h('div',{class:'ctl'},h('div',{class:'l'},h('span',null,f.label)),swatches(f.list,get(),(c,live)=>{setp(c);touch();if(!live){commit();BUILD.bind()}},!!f.list.every(x=>x[0]))));
   else if(f.t==='btn'){let row=body.lastChild;if(!row||!row.classList||!row.classList.contains('btnrow')){row=h('div',{class:'row btnrow',style:'margin:2px 0 10px'});body.append(row)}row.append(btn(f.label,f.run,'sm'))}}
  P.append(body);
+ const fc=fitCard(b);if(fc)P.append(fc);
  if(b.place&&b.place!=='draw'){const n=(doc.pts[doc.bind]||[]).length;P.append(h('div',{class:'row'},h('span',{class:'note'},`배치된 항목 ${n}개 · 우클릭/Alt+클릭으로 삭제`),btn('모두 지우기',()=>{doc.pts[doc.bind]=[];touch();commit();BUILD.bind()},'sm')))}
  else if(b.place==='draw')P.append(h('p',{class:'note'},`그린 스티치 ${doc.pts.stitch.length}줄 · Ctrl+Z로 되돌리기`));
  P.append(h('p',{class:'note'},'스프링·트윈링 피치와 코일 지름은 일반적인 인치 기반 규격(4:1=6.35mm, 3:1=8.47mm, 2:1=12.7mm)을 따릅니다. 링 2공은 ISO 838(홀 간격 80mm) 기준입니다.'))}
@@ -983,10 +1084,12 @@ BUILD.out=function(){
  P.append(sec('프로젝트',null,h('div',{class:'row'},btn('새로 시작(빈 책)',()=>{if(confirm('현재 작업을 지우고 빈 책으로 시작할까요?')){doc=newDoc(false);sel=null;selTextIdx=-1;commit();rebuildUI();touch()}},'sm'),btn('데모로 되돌리기',()=>{doc=newDoc(true);sel=null;selTextIdx=-1;commit();rebuildUI();touch()},'sm'))));
  P.append(h('p',{class:'note'},'3D 회전은 아직 없어요. 지금은 2D 목업 이미지(위에서 본 모습 + 두께 표현)를 뽑는 단계입니다.'))}
 function exportPNG(longEdge,transparent){
+ if(viewMode==='spread'){const info=spineInfo(),bw=info.D*2+28,bh=info.L+28,m=.04,s=longEdge/(Math.max(bw,bh)*(1+2*m)),w=Math.round(bw*s*(1+2*m)),hh=Math.round(bh*s*(1+2*m)),c=cv(w,hh);renderSpread(c.getContext('2d'),w,hh,{transparent,nocache:true,pad:bw*s*m});showExport(c);return}
  const ex=extras(),T=layerT(),Em=T.total*doc.tilt*.85,bw=doc.w+ex.l+ex.r+Em,bh=doc.h+ex.t+ex.b+Em,m=.07;
  const s=longEdge/(Math.max(bw,bh)*(1+2*m)),w=Math.round(bw*s*(1+2*m)),hh=Math.round(bh*s*(1+2*m));
  const c=cv(w,hh),g=c.getContext('2d');const L={s,ox:(w-bw*s)/2+ex.l*s,oy:(hh-bh*s)/2+ex.t*s};
- renderScene(g,w,hh,L,{transparent,nocache:true});
+ renderScene(g,w,hh,L,{transparent,nocache:true});showExport(c)}
+function showExport(c){
  c.toBlob(b=>{const url=URL.createObjectURL(b);
   const ov=h('div',{style:'position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px'},
    h('img',{src:url,style:'max-width:100%;max-height:78vh;object-fit:contain;box-shadow:0 8px 40px rgba(0,0,0,.5)'}),
@@ -999,13 +1102,15 @@ const TOOLS=[['select','선택·이동'],['cut','타공'],['bind','제본 도구
 function buildTools(){const t=$('#tools');t.innerHTML='';t.append(seg(TOOLS,tool,v=>setTool(v)))}
 function setTool(v){tool=v;buildTools();if(v!=='select')sel=null;needO=true;updHint();if(activeTab==='cut')BUILD.cut()}
 function updHint(){const b=BIND[doc.bind];let t='';
- if(tool==='select')t='선택·이동: 글자·타공·하드웨어·겹 종이를 눌러 선택하고 드래그해요 (Delete로 삭제) · 휠 확대 · Space+드래그로 화면 이동';
+ if(viewMode==='spread')t=b&&b.spread?'펼침면: 책을 펼쳤을 때의 안쪽 면이에요 (왼쪽 면은 같은 속지를 좌우 반전해 표시). 편집은 표지 보기에서 하세요.':'이 제본은 펼침면에서 따로 보이는 부품이 없어요 (구멍만 표시).';
+ else if(tool==='select')t='선택·이동: 글자·타공·하드웨어·겹 종이를 눌러 선택하고 드래그해요 (Delete로 삭제) · 휠 확대 · Space+드래그로 화면 이동';
  else if(tool==='cut')t=cutDef.sh==='free'?'드래그로 모양을 그리면 닫히며 잘려요 · 우클릭/Alt+클릭 삭제':'클릭: 구멍 뚫기 · 클릭한 채 드래그: 크기 정하기 · 우클릭/Alt+클릭: 삭제';
  else t=b&&b.place?b.hint:'이 제본은 자동으로 배치돼요. 오른쪽 패널에서 규격을 고르세요.';
  $('#hint').textContent=t}
 function updInfo(){const T=layerT(),c=ST[doc.cover.id],i=ST[doc.inner.id];$('#info').textContent=`${doc.w}×${doc.h}mm  표지 ${gsmOf(doc.cover)}g  속지 ${gsmOf(doc.inner)}g×${doc.sheets}장\n총 두께 ${T.total.toFixed(2)}mm  ${c.name} / ${i.name}`}
 const acts=$('#acts');
-acts.append(h('button',{onclick:undo,title:'Ctrl+Z'},'↶ 실행취소'),h('button',{onclick:redo,title:'Ctrl+Shift+Z'},'↷'),h('button',{onclick:()=>{V.k=1;V.px=V.py=0;touch()}},'맞춤'),h('button',{class:'ac',onclick:()=>{setTab('out')}},'저장'));
+const vbtn=h('button',{onclick:()=>{viewMode=viewMode==='spread'?'cover':'spread';vbtn.textContent=viewMode==='spread'?'← 표지 보기':'펼침면 보기';vbtn.classList.toggle('ac',viewMode==='spread');oc.style.cursor=viewMode==='spread'?'default':'crosshair';updHint();touch()},title:'책을 펼친 안쪽 면 (제본 부품이 안쪽에서 어떻게 보이는지)'},'펼침면 보기');
+acts.append(vbtn,h('button',{onclick:undo,title:'Ctrl+Z'},'↶ 실행취소'),h('button',{onclick:redo,title:'Ctrl+Shift+Z'},'↷'),h('button',{onclick:()=>{V.k=1;V.px=V.py=0;touch()}},'맞춤'),h('button',{class:'ac',onclick:()=>{setTab('out')}},'저장'));
 
 /* =====================================================================
    main loop
@@ -1013,7 +1118,7 @@ acts.append(h('button',{onclick:undo,title:'Ctrl+Z'},'↶ 실행취소'),h('butt
 function resize(){const r=stage.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);CW=Math.max(50,Math.round(r.width*DPR));CH=Math.max(50,Math.round(r.height*DPR));mc.width=oc.width=CW;mc.height=oc.height=CH;needR=needO=true}
 addEventListener('resize',resize);
 function frame(){
- if(needR){needR=false;LAY=layout();try{renderScene(g0,CW,CH,LAY)}catch(err){console.error(err)}}
+ if(needR){needR=false;LAY=layout();try{if(viewMode==='spread')renderSpread(g0,CW,CH);else renderScene(g0,CW,CH,LAY)}catch(err){console.error(err)}}
  if(needO){needO=false;LAY=layout();drawOverlay()}
  requestAnimationFrame(frame)}
 resize();buildTools();commit();
