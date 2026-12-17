@@ -426,7 +426,7 @@ const PAGE_SIZES=[['A4',210,297],['A5',148,210],['A6',105,148],['B5',176,250],['
 const FONTS=[['Georgia,"Times New Roman",serif','세리프'],['"Palatino Linotype",Palatino,"Book Antiqua",serif','팔라티노'],['"Helvetica Neue",Helvetica,Arial,sans-serif','헬베티카'],['system-ui,"Noto Sans KR","Malgun Gothic",sans-serif','시스템 산세리프'],['Impact,"Arial Black",sans-serif','헤비'],['"Courier New",monospace','모노'],['"Noto Serif KR","Batang",AppleMyungjo,serif','명조(한글)'],['"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif','고딕(한글)'],['"Brush Script MT","Segoe Script",cursive','필기']];
 const TEXT_STYLES=[['ink','잉크'],['solid','불투명 잉크'],['gold','금박'],['silver','은박'],['emboss','엠보'],['deboss','디보스'],['press','활판']];
 function newDoc(demo){
- const d={w:148,h:210,sheets:24,tilt:1.5,cover:{id:byName('코튼 콜드프레스 300g').id,color:null,gsm:null},inner:{id:byName('모조지 100g').id,color:null,gsm:null,art:demo?'pink':'none'},spine:'left',bind:demo?'thread':'none',params:{},pts:{saddle:[],side:[],ring:[],screw:[],cord:[],stitch:[],clip:[]},cuts:[],texts:[],bg:{color:'#e6e6e1',tex:'flat'},shadow:1,layers:[]};
+ const d={w:148,h:210,sheets:24,tilt:1.5,cover:{id:byName('코튼 콜드프레스 300g').id,color:null,gsm:null},inner:{id:byName('모조지 100g').id,color:null,gsm:null,art:'none'},spine:'left',bind:demo?'thread':'none',params:{},pts:{saddle:[],side:[],ring:[],screw:[],cord:[],stitch:[],clip:[]},cuts:[],texts:[],bg:{color:'#e6e6e1',tex:'flat'},shadow:1,layers:[]};
  if(demo){
   const W=d.w,H=d.h,P=[[.62,.1,22],[.3,.17,24],[.72,.26,22],[.27,.33,23],[.5,.38,22],[.68,.44,24],[.42,.52,22],[.28,.64,24],[.5,.62,18],[.72,.68,22],[.32,.78,24],[.62,.84,16]];
   P.forEach(([fx,fy,sz],i)=>d.cuts.push({sh:'circle',x:+(fx*W).toFixed(1),y:+(fy*H).toFixed(1),w:sz*.8,h:sz*.8,rot:0,thru:false}));
@@ -740,7 +740,7 @@ function renderScene(g,w,hh,L,opt){
  g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,hh);
  if(!opt.transparent)drawBg(g,w,hh,s);
  const sh=doc.shadow;
- hwPass(g,L,'back');
+ if(!opt.noHW)hwPass(g,L,'back');
  const thru=doc.cuts.filter(c=>c.thru).concat(bindCuts());
  const body=buildBody(Wp,Hp,s,E,T,thru);
  g.save();g.shadowColor=`rgba(26,18,8,${.3*sh})`;g.shadowBlur=(10+E*.5)*u/3*3;g.shadowOffsetX=E*.35+5*u;g.shadowOffsetY=E*.5+7*u;g.drawImage(body,L.ox,L.oy);g.restore();
@@ -757,7 +757,7 @@ function renderScene(g,w,hh,L,opt){
   if((l.count||1)>1&&e>3){g.save();g.strokeStyle='rgba(0,0,0,.12)';g.lineWidth=Math.max(.6,s/5);const n=Math.min(l.count,Math.floor(e/1.2));for(let k=1;k<n;k++){const t=e*k/n;g.beginPath();g.moveTo(X+Wl+t,Y+t);g.lineTo(X+Wl+t,Y+Hl+t);g.moveTo(X+t,Y+Hl+t);g.lineTo(X+Wl+t,Y+Hl+t);g.stroke()}g.restore()}
   const face=composeFace('S'+i,Wl,Hl,s,T,opt.nocache,{l,r,i});
   g.save();g.shadowColor=`rgba(26,18,8,${.3*sh})`;g.shadowBlur=2.2*u;g.shadowOffsetX=.9*u;g.shadowOffsetY=1.3*u;g.drawImage(face,X,Y);g.restore()});
- hwPass(g,L,'front');
+ if(!opt.noHW)hwPass(g,L,'front');
  g.restore()}
 
 /* ---------- open-spread view ---------- */
@@ -934,9 +934,8 @@ BUILD.paper=function(){
  P.append(sec('무게(두께)',null,range({label:'평량',min:lo,max:hi2,step:1,get:()=>gsmOf(spec(tgt)),set:v=>{spec(tgt).gsm=v===st.gsm?null:v},fmt:v=>`${v} g/㎡ · ${thickOf(st,v).toFixed(3)} mm`,after:()=>BUILD.paper()})));
  if(tgt==='inner'){
   P.append(sec('속지 장수',null,range({label:'장 (1장 = 앞뒤 2쪽)',min:1,max:200,step:1,get:()=>doc.sheets,set:v=>doc.sheets=v,fmt:v=>`${v}장 · 총 ${(thickOf(ST[doc.inner.id],gsmOf(doc.inner))*v).toFixed(1)}mm`})));
-  const ag=h('div',{class:'grid g4'});for(const[k,l]of ARTS){if(k==='upload')continue;const c=cv(60,40),g=c.getContext('2d'),a=getArt(k);if(a){g.drawImage(a,0,0,a.width,a.width*40/60,0,0,60,40)}else{g.fillStyle='#f4f4f0';g.fillRect(0,0,60,40)}ag.append(h('button',{class:'sw'+(doc.inner.art===k?' on':''),title:l,onclick:()=>{doc.inner.art=k;touch();commit();BUILD.paper()}},c,h('span',{style:'min-height:0;padding:2px 4px;font-size:10px'},l)))}
   const fi=h('input',{type:'file',accept:'image/*',hidden:true,onchange:e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=cv(im.width,im.height);c.getContext('2d').drawImage(im,0,0);uploaded=c;doc.inner.art='upload';touch();commit();BUILD.paper()};im.src=URL.createObjectURL(f)}});
-  P.append(sec('속지 인쇄 이미지','구멍 너머로 보여요',ag,h('div',{style:'height:7px'}),btn('내 이미지 올리기…',()=>fi.click(),'sm'),fi))}
+  P.append(sec('속지 무늬','구멍 너머로 보여요',seg([['none','무늬 없음 (색만)'],['upload','내 이미지']],doc.inner.art==='upload'&&uploaded?'upload':'none',v=>{if(v==='upload'){if(uploaded){doc.inner.art='upload';touch();commit();BUILD.paper()}else fi.click()}else{doc.inner.art='none';touch();commit();BUILD.paper()}}),h('div',{style:'height:7px'}),btn('이미지 파일 올리기…',()=>fi.click(),'sm'),fi,h('p',{class:'note'},'속지 색은 위의 “색상”(컬러휠)으로 바꿔요. 업로드한 이미지는 속지 전체에 꽉 차게 깔려요.')))}
  P.append(h('p',{class:'note'},'종이의 평량(g/㎡)·벌크(두께 계수)는 일반적으로 알려진 대표값으로 시뮬레이션한 것이며, 특정 제지사의 규격표 값이 아닙니다. 두께(mm) = 평량 × 벌크 ÷ 1000.'))}
 function fillGrid(){
  const grid=$('#stockgrid');if(!grid)return;grid.innerHTML='';const tgt=paperTarget,cur=spec(tgt).id,q=query.trim().toLowerCase();
@@ -1113,6 +1112,66 @@ function updHint(){const b=BIND[doc.bind];let t='';
  $('#hint').textContent=t}
 function updInfo(){const T=layerT(),c=ST[doc.cover.id],i=ST[doc.inner.id];$('#info').textContent=`${doc.w}×${doc.h}mm  표지 ${gsmOf(doc.cover)}g  속지 ${gsmOf(doc.inner)}g×${doc.sheets}장\n총 두께 ${T.total.toFixed(2)}mm  ${c.name} / ${i.name}`}
 
+/* ---------- 3D hardware: real 3D tubes / plates ---------- */
+const HW3=new Set(['saddle','side','spiral','twin','ring','cord','thread','screw','clip','file']);
+function seg3(sc,a,b,w,col,o){
+ o=o||{};const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);if(len<.01)return;
+ const xh=[dx/len,dy/len,dz/len];let ref=Math.abs(xh[2])>.9?[1,0,0]:[0,0,1];
+ const cr=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],nz=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+ const yh=nz(cr(ref,xh)),zh=cr(xh,yh),mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
+ const bg=`linear-gradient(to bottom,${shade(col,.45)},${col} 42%,${shade(col,-.4)})`;
+ const mkd=(Y,Z)=>{const e=h('div');e.style.cssText=`width:${len+w*.5}px;height:${w}px;left:${-(len+w*.5)/2}px;top:${-w/2}px;border-radius:${w/2}px;background:${bg};transform:matrix3d(${xh[0]},${xh[1]},${xh[2]},0,${Y[0]},${Y[1]},${Y[2]},0,${Z[0]},${Z[1]},${Z[2]},0,${mid[0]},${mid[1]},${mid[2]},1)`;sc.append(e)};
+ mkd(yh,zh);if(!o.flat)mkd(zh,yh.map(v=>-v))}
+function plate3(sc,c,w,hh,rotZ,css,rotY){const e=h('div');e.style.cssText=`width:${w}px;height:${hh}px;left:${-w/2}px;top:${-hh/2}px;transform:translate3d(${c[0]}px,${c[1]}px,${c[2]}px) rotateZ(${rotZ||0}deg) rotateY(${rotY||0}deg);${css}`;sc.append(e);return e}
+function hw3D(sc,k,tm){
+ const bt=doc.bind,P=params(bt),info=spineInfo(),L=info.L,W=doc.w,H=doc.h,h2=tm/2,pts=doc.pts[bt]||[],E=envFor(null,LAY),ang=info.ang*180/Math.PI;
+ const V=(d,s2,z)=>{const[x,y]=toVis(d,s2);return[(x-W/2)*k,(y-H/2)*k,z*k]},VX=(x,y,z)=>[(x-W/2)*k,(y-H/2)*k,z*k];
+ const tube=(arr,w,col,o)=>{for(let i=0;i<arr.length-1;i++)seg3(sc,arr[i],arr[i+1],w*k,col,o)};
+ const bez=(p0,p1,p2,p3,n)=>{const o=[];for(let i=0;i<=n;i++){const u=i/n,v=1-u;o.push([v*v*v*p0[0]+3*v*v*u*p1[0]+3*v*u*u*p2[0]+u*u*u*p3[0],v*v*v*p0[1]+3*v*v*u*p1[1]+3*v*u*u*p2[1]+u*u*u*p3[1]])}return o};
+ const edgeArc=(d0,s0,s1,r)=>{const o=[V(d0,s0,-r)];for(let f=-90;f<=90;f+=18){const u=(f+90)/180,a=f*Math.PI/180;o.push(V(-r*Math.cos(a)*.9,s0+(s1-s0)*u,r*Math.sin(a)))}o.push(V(d0,s1,r));return o};
+ const ball=(c,dm,col)=>{const e=plate3(sc,c,dm*k,dm*k,0,`border-radius:50%;background:radial-gradient(circle at 35% 30%,${shade(col,.5)},${col} 55%,${shade(col,-.4)})`)};
+ const disc=(c,dm,col)=>plate3(sc,c,dm*k,dm*k,0,`border-radius:50%;background:radial-gradient(circle at 35% 30%,${shade(col,.6)},${col} 50%,${shade(col,-.35)})`);
+ const mtl=c=>`linear-gradient(100deg,${shade(c,.4)},${c} 50%,${shade(c,-.35)})`;
+ if(bt==='thread'){const a=BIND.thread.pos(E),w=P.w,top=h2+.2;
+  if(P.style==='whip'){const m=P.m*.5;a.forEach((s0,i)=>{tube([V(m,s0,top),V(m,s0,-top)],w,P.color);if(i<a.length-1)tube(edgeArc(m,s0,a[i+1],h2+.3),w,P.color)})}
+  else{const m=P.m,s0=a[0],s1=a[a.length-1];
+   tube([V(m,s0,top),V(m,s1,top)],w,P.color);tube([V(m,s0,-top),V(m,s1,-top)],w,P.color);
+   for(const s2 of a){tube([V(m,s2,top),V(m,s2,-top)],w,P.color);tube(edgeArc(m,s2,s2+w*1.2,h2+.3),w,P.color)}
+   if(P.corner)for(const[sa,sb]of[[s0,0],[s1,L]]){tube([V(m,sa,top),V(m,sb+(sb?-1.2:1.2),top)],w,P.color);tube(edgeArc(m,sb+(sb?-1.2:1.2),sb+(sb?-.4:.4),h2+.3),w,P.color)}
+   if(P.tail>0)for(const o of[-1.3,1.3]){const c2=bez([m,s1],[m,L+P.tail*.25],[m-3+o*2,L+P.tail*.55],[-P.tail*.12+o*3,L+P.tail*(1+o*.08)],14);tube(c2.map(q=>V(q[0],q[1],top)),w,P.color)}}}
+ else if(bt==='saddle'||bt==='side'){
+  for(const it of pts){const c=P.crown;let A,B;
+   if(bt==='saddle'){A=[1.4,it.s-c/2];B=[1.4,it.s+c/2];const t1=V(...A,h2+.2),t2=V(...B,h2+.2);tube([t1,t2],1.3,P.color);tube([t1,V(A[0],A[1],-h2-.2)],1.1,P.color);tube([t2,V(B[0],B[1],-h2-.2)],1.1,P.color);
+    tube([V(A[0],A[1],-h2-.2),V(A[0],A[1]+3,-h2-.2)],1.3,P.color);tube([V(B[0],B[1],-h2-.2),V(B[0],B[1]-3,-h2-.2)],1.3,P.color)}
+   else{const a=it.a*Math.PI/180,dx=Math.cos(a)*c/2,dy=Math.sin(a)*c/2,p1=VX(it.x-dx,it.y-dy,h2+.2),p2=VX(it.x+dx,it.y+dy,h2+.2);tube([p1,p2],1.3,P.color);tube([p1,VX(it.x-dx,it.y-dy,-h2-.2)],1.1,P.color);tube([p2,VX(it.x+dx,it.y+dy,-h2-.2)],1.1,P.color);
+    tube([VX(it.x-dx,it.y-dy,-h2-.2),VX(it.x-dx*.4,it.y-dy*.4,-h2-.2)],1.3,P.color);tube([VX(it.x+dx,it.y+dy,-h2-.2),VX(it.x+dx*.4,it.y+dy*.4,-h2-.2)],1.3,P.color)}}}
+ else if(bt==='spiral'||bt==='twin'){
+  const q=BIND[bt].geo(E),R=P.D/2,c0=P.m*.35,th=Math.acos(clamp((P.m-c0)/R,-1,1)),zt=Math.max(h2+.4,R*Math.sin(th));
+  if(bt==='spiral'){for(let i=0;i<q.n;i++){const s0=q.y0+i*q.p;tube([V(P.m,s0,zt),V(P.m,s0,-zt)],q.w,P.color);
+    if(i<q.n-1){const o=[];for(let j=0;j<=16;j++){const u=j/16,t2=-th-u*(2*Math.PI-2*th);o.push(V(c0+R*Math.cos(t2),s0+u*q.p,R*Math.sin(t2)))}tube(o,q.w,P.color)}}}
+  else{for(let i=0;i<q.n;i++){const c=q.y0+i*q.p,sA=c-q.q,sB=c+q.q,o=[];for(let j=0;j<=16;j++){const u=j/16,t2=th+u*(2*Math.PI-2*th);o.push(V(c0+R*Math.cos(t2),sA+u*(sB-sA),R*Math.sin(t2)))}
+    tube(o,q.w,P.color);tube([V(P.m,sA,zt),V(P.m,sA,-h2-.6)],q.w,P.color);tube([V(P.m,sB,-zt),V(P.m,sB,h2+.6)],q.w,P.color)}}}
+ else if(bt==='ring'){const R=P.D/2,cx=P.m-R+1.2;
+  for(const it of pts){const o=[],a0=P.style==='tie'?.35:0,a1=P.style==='tie'?Math.PI*2-.35:Math.PI*2;for(let j=0;j<=36;j++){const t2=a0+(a1-a0)*j/36;o.push(V(cx+R*Math.cos(t2),it.s,R*Math.sin(t2)))}
+   if(P.style==='cord')tube(o,2.6,P.color);else tube(o,P.style==='tie'?2.6:2.2,P.color);
+   if(P.style==='tie')plate3(sc,V(P.m,it.s,h2+1.4),5*k,5*k,0,`background:${P.color};border-radius:1px`)}}
+ else if(bt==='cord'){const a=sorted(pts),w=P.w,top=h2+.1;
+  const tail=(s2,sg,len,bend)=>{const c2=bez([P.m,s2],[P.m-len*.25,s2],[-len*.5,s2+sg*len*bend*.4],[-len*.95,s2+sg*len*bend],14);tube(c2.map(q=>V(q[0],q[1],h2+w*.5+.1)),w,P.color)};
+  for(let i=0;i<a.length;i++){tube([V(P.m,a[i].s,top+w*.3),V(P.m,a[i].s,-top-w*.3)],w,P.color);
+   if(P.style==='wrap'&&i<a.length-1)tube(edgeArc(P.m,a[i].s,a[i+1].s,h2+w*.6),w,P.color);
+   if(P.style==='tie'){tube(edgeArc(P.m,a[i].s,a[i].s+.4,h2+w*.6),w,P.color);const r=hash2(i,Math.round(a[i].s),3);tail(a[i].s,-1,P.tail*(.8+r*.4),.45+r*.3);tail(a[i].s,1,P.tail*(.7+(1-r)*.4),.35+(1-r)*.3);ball(V(P.m,a[i].s,h2+w*.9),w*1.7,P.color)}}
+  if(P.style==='wrap'&&a.length){tail(a[0].s,-1,P.tail,.5);tail(a[a.length-1].s,1,P.tail*.85,.55);ball(V(P.m,a[0].s,h2+w*.9),w*1.7,P.color);ball(V(P.m,a[a.length-1].s,h2+w*.9),w*1.7,P.color)}}
+ else if(bt==='screw'){const r=P.D;for(const it of pts){tube([V(P.m,it.s,h2+.5),V(P.m,it.s,-h2-.5)],3,shade(P.color,-.1));disc(V(P.m,it.s,h2+.7),r,P.color);disc(V(P.m,it.s,-h2-.7),r,P.color)}}
+ else if(bt==='clip'){const z=P.size,dep=z*.55;
+  for(const it of pts){const sg0=it.s;
+   plate3(sc,V(dep/2-.5,sg0,h2+.7),dep*k,z*k,ang,`background:linear-gradient(90deg,${shade(P.color,.3)},${P.color},${shade(P.color,-.3)});border-radius:2px`);
+   plate3(sc,V(dep/2-.5,sg0,-h2-.7),dep*k,z*k,ang,`background:linear-gradient(90deg,${shade(P.color,.3)},${P.color},${shade(P.color,-.3)});border-radius:2px`);
+   plate3(sc,V(-1,sg0,0),(tm+1.4)*k,z*k,ang,`background:${shade(P.color,-.15)}`,90);
+   for(const sg of[-1,1]){const w2=Math.max(.9,z*.045);tube([V(dep*.25,sg0+sg*z*.3,h2+.7),V(-z*.3,sg0+sg*z*.38,h2+z*.32),V(-z*.7,sg0+sg*z*.12,h2+z*.22)],w2,P.wire);tube([V(dep*.25,sg0+sg*z*.3,-h2-.7),V(-z*.3,sg0+sg*z*.38,-h2-z*.32),V(-z*.7,sg0+sg*z*.12,-h2-z*.22)],w2,P.wire)}}}
+ else if(bt==='file'){const a=BIND.file.sp(E),mid=(a[0]+a[1])/2,len=a[1]-a[0]+18;
+  for(const zz of[h2+.5,-h2-.5])plate3(sc,V(12,mid,zz),10*k,len*k,ang,`background:${mtl(P.color)};border-radius:2px`);
+  for(const s2 of a){tube([V(12,s2,h2+.8),V(12,s2,-h2-.8)],3,shade(P.color,-.1));disc(V(12,s2,h2+1),4.4,P.color)}}
+}
 /* ---------- 3D view (CSS 3D: front plane + back plane + 4 edge slabs) ---------- */
 const d3=h('div',{id:'d3',hidden:true}),d3bar=h('div',{id:'d3bar',hidden:true});
 stage.append(d3,d3bar);
@@ -1125,7 +1184,7 @@ function setView(v){
 function tex3d(){
  const ex=extras(),W=doc.w,H=doc.h,bw=W+ex.l+ex.r,bh=H+ex.t+ex.b,ts=clamp(1500/Math.max(bw,bh),3,12),w=Math.round(bw*ts),hh=Math.round(bh*ts),T=layerT();
  const front=cv(w,hh),ot=doc.tilt,os=doc.shadow;doc.tilt=0;doc.shadow=0;
- try{renderScene(front.getContext('2d'),w,hh,{s:ts,ox:ex.l*ts,oy:ex.t*ts},{transparent:true,nocache:true})}finally{doc.tilt=ot;doc.shadow=os}
+ try{renderScene(front.getContext('2d'),w,hh,{s:ts,ox:ex.l*ts,oy:ex.t*ts},{transparent:true,nocache:true,noHW:HW3.has(doc.bind)})}finally{doc.tilt=ot;doc.shadow=os}
  // back cover: plain paper with the through-holes (mirrored, seen from behind)
  const Wp=Math.round(W*ts),Hp=Math.round(H*ts),st=ST[doc.cover.id],col=colOf(doc.cover),gsm=gsmOf(doc.cover),back=cv(Wp,Hp),bg=back.getContext('2d');
  bg.drawImage(faceCached(st,col,gsm,Wp,Hp,ts,true),0,0);
@@ -1151,6 +1210,7 @@ function build3D(force){
  // back plane (page size) and front plane (page + hardware margin)
  const bc=back;bc.style.cssText='';mk(Wk,Hk,`translateZ(${-t/2}px) rotateY(180deg)`,'',bc);
  mk(bw*k,bh*k,`translate3d(${-cx}px,${-cy}px,${t/2}px)`,'',front);
+ if(HW3.has(doc.bind))hw3D(sc,k,t/k);
  sc._k=k;apply3D()}
 function apply3D(){const sc=d3.firstChild;if(sc)sc.style.transform=`scale(${R3.z}) rotateX(${R3.x}deg) rotateY(${R3.y}deg)`}
 d3bar.append(h('span',null,'드래그: 회전 · 휠: 확대'),h('label',{class:'row',style:'gap:6px'},h('span',null,'두께 과장'),(()=>{const i=h('input',{type:'range',min:1,max:6,step:.5,value:1});i.addEventListener('input',()=>{R3.ex=+i.value;build3D(false)});return i})()),btn('정면',()=>{R3.x=0;R3.y=0;R3.z=1;apply3D()},'sm'),btn('비스듬히',()=>{R3.x=-18;R3.y=-28;apply3D()},'sm'),btn('뒷면',()=>{R3.x=-12;R3.y=155;apply3D()},'sm'));
