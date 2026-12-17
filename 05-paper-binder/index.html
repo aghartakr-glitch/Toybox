@@ -341,7 +341,8 @@ const opOf=(st,g)=>st.op?1-Math.pow(1-st.op,g/st.gsm):1;
 function overlayTex(g,st,Wp,Hp,s,gsm,alpha){
  const op=opOf(st,gsm),def=TEXDEF[st.tex]||TEXDEF.smooth;
  const lay=(type,mm,a)=>{if(a<.004)return;const pat=g.createPattern(getTex(type),'repeat');const k=mm*s/TS;pat.setTransform(new DOMMatrix([k,0,0,k,0,0]));g.globalAlpha=Math.min(1,a*op);g.fillStyle=pat;g.fillRect(0,0,Wp,Hp)};
- lay(st.tex,def.ts,(def.g||.7)*(st.g??1)*alpha*TG*(STRUCT.has(st.tex)?2.6:1));
+ const sc=def.direct?1:(STRUCT.has(st.tex)?.42:.2)*({hammer:.4,cloth:.5,laid:.65,tissue:.6,leather:.7}[st.tex]||1);
+ lay(st.tex,def.ts*sc,(def.g||.7)*(st.g??1)*alpha*TG*(STRUCT.has(st.tex)?2.6:1)*(def.direct?1:1.5));
  g.globalAlpha=1}
 function buildFace(st,color,gsm,Wp,Hp,s){
  const c=cv(Wp,Hp),g=c.getContext('2d'),op=opOf(st,gsm);
