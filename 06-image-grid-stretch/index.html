@@ -88,6 +88,11 @@ input[type=range]::-moz-range-thumb{width:9px;height:18px;border-radius:0;backgr
     <div class="ctl"><select id="size"><option value="2">Large (2400 px)</option><option value="1">Normal (1200 px)</option><option value="3">Print (3600 px)</option></select></div>
     <div class="row"><button class="btn" id="png" disabled>Save PNG</button><button class="btn" id="jpg" disabled>Save JPG</button></div>
    </fieldset>
+   <fieldset><legend>Record video</legend>
+    <label class="chk"><input type="checkbox" id="auto">Auto shuffle every 1 s</label>
+    <div class="row"><button class="btn" id="rec" disabled>&#9679; Record MP4</button></div>
+    <div style="color:#404040;font-size:11px;line-height:1.4">Records this whole window (you pick this tab). If screen capture is blocked, only the canvas is recorded.</div>
+   </fieldset>
   </aside>
   <div id="stagewrap">
    <div id="stage"><canvas id="cv"></canvas><div id="empty"><b>No image loaded</b><br>Click Open..., drop an image here,<br>or paste one (Ctrl+V).<br>Nothing is uploaded; it stays in your browser.</div><div id="drop">Drop image to open</div></div>
@@ -95,7 +100,7 @@ input[type=range]::-moz-range-thumb{width:9px;height:18px;border-radius:0;backgr
   </div>
  </div>
 </div>
-<div id="ov"><div id="dlg"><div class="tt">Save image</div><div class="bd"><img id="oimg" alt=""><div><a id="olink" class="btn" download="grid-stretch.png">Download</a> <button class="btn" id="oclose">Close</button></div><div>If downloading is blocked, long-press or right-click the image to save it.</div></div></div></div>
+<div id="ov"><div id="dlg"><div class="tt" id="otitle">Save image</div><div class="bd"><img id="oimg" alt=""><video id="ovid" controls loop muted style="display:none;max-width:80vw;max-height:62vh;background:#000"></video><div><a id="olink" class="btn" download="grid-stretch.png">Download</a> <button class="btn" id="oclose">Close</button></div><div>If downloading is blocked, long-press or right-click the image to save it.</div></div></div></div>
 
 <script>
 (()=>{
@@ -111,7 +116,7 @@ function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1
 function mk(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
 function setImage(src){ // src: image/canvas
  const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height;
- const k=Math.min(1,2400/Math.max(w,h)),c=mk(w*k,h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);base=c;P.rot=0;applyRot();$('#cv').style.display='block';$('#empty').style.display='none';for(const id of['rot','shuf','png','jpg'])$('#'+id).disabled=false;$('#st1').textContent=w+' x '+h+' px';render()}
+ const k=Math.min(1,2400/Math.max(w,h)),c=mk(w*k,h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);base=c;P.rot=0;applyRot();$('#cv').style.display='block';$('#empty').style.display='none';for(const id of['rot','shuf','png','jpg','rec'])$('#'+id).disabled=false;$('#st1').textContent=w+' x '+h+' px';render()}
 let base=null;
 function applyRot(){const r=P.rot%4,sw=r%2,c=mk(sw?base.height:base.width,sw?base.width:base.height),g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(r*Math.PI/2);g.drawImage(base,-base.width/2,-base.height/2);srcImg=c}
 
@@ -177,7 +182,7 @@ function paint(k){
   g.fillStyle='#111';g.textBaseline='top';
   for(const c of cells){
    const X=c.x*k,Y=c.y*k,w=c.w*k,h=c.h*k;if(w<16*k||h<14*k)continue;
-   const fs=clamp(Math.sqrt(c.w*c.h)*(.045+.07*c.fs),7,30)*P.font/100*k,pad=5*k;
+   const fs=11*P.font/100*k,pad=5*k;
    let name='';
    if(P.lmode==='words'&&words.length)name=words[Math.floor(c.rw*words.length)%words.length];
    else if(P.lmode==='color')name=cname(...c.rgb);
@@ -188,8 +193,8 @@ function paint(k){
    const lc=(c.st||c.score>.35)?c.rgb:null,hx=lc?'#'+lc.map(v=>v.toString(16).padStart(2,'0')).join(''):null,darkCell=hx?lum(hx)<.18:dark;
    g.fillStyle=darkCell?'#fff':'#111';
    let y=Y+pad;
-   if(name){g.font=`${c.bold?700:500} ${fs}px ui-monospace,"SFMono-Regular",Consolas,monospace`;g.fillText(name,X+pad,y);y+=fs*1.25}
-   g.font=`400 ${fs*.9}px ui-monospace,"SFMono-Regular",Consolas,monospace`;g.fillText(c.n+gl,X+pad,y);
+   if(name){g.font=`600 ${fs}px ui-monospace,"SFMono-Regular",Consolas,monospace`;g.fillText(name,X+pad,y);y+=fs*1.25}
+   g.font=`400 ${fs}px ui-monospace,"SFMono-Regular",Consolas,monospace`;g.fillText(c.n+gl,X+pad,y);
    g.restore()}}
  return out}
 function lum(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;return .2126*r+.7152*g+.0722*b}
@@ -220,9 +225,32 @@ const drop=$('#drop');['dragenter','dragover'].forEach(t=>addEventListener(t,e=>
 addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 function exportAs(type){if(!srcImg)return;const k=+$('#size').value,o=paint(k);let c=o;
  if(type==='image/jpeg'){c=mk(o.width,o.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(o,0,0)}
- c.toBlob(b=>{const u=URL.createObjectURL(b);$('#oimg').src=u;const a=$('#olink');a.href=u;a.download='grid-stretch.'+(type==='image/jpeg'?'jpg':'png');$('#ov').classList.add('on')},type,.93)}
+ c.toBlob(b=>{const u=URL.createObjectURL(b);$('#otitle').textContent='Save image';$('#ovid').style.display='none';$('#ovid').pause();$('#oimg').style.display='';$('#oimg').src=u;const a=$('#olink');a.href=u;a.download='grid-stretch.'+(type==='image/jpeg'?'jpg':'png');$('#ov').classList.add('on')},type,.93)}
 $('#png').onclick=()=>exportAs('image/png');$('#jpg').onclick=()=>exportAs('image/jpeg');
-$('#oclose').onclick=()=>$('#ov').classList.remove('on');
+$('#oclose').onclick=()=>{$('#ov').classList.remove('on');$('#ovid').pause()};
+let autoT=null;$('#auto').onchange=e=>{clearInterval(autoT);if(e.target.checked)autoT=setInterval(()=>{P.seed=Math.floor(Math.random()*99999);render()},1000)};
+let rec=null;
+async function startRec(){
+ let stream=null,mode='window';
+ try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:'include'})}catch(e){stream=null}
+ if(!stream){if(!cv.captureStream){$('#st2').textContent='Recording is not supported in this browser';return}stream=cv.captureStream(30);mode='canvas'}
+ const types=['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
+ const mt=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+ if(!mt){stream.getTracks().forEach(t=>t.stop());$('#st2').textContent='MediaRecorder is not supported in this browser';return}
+ const chunks=[],mr=new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:8e6});
+ let tick=null,t0=Date.now();
+ if(mode==='canvas')tick=setInterval(()=>{const g=cv.getContext('2d');g.drawImage(cv,0,0)},100);
+ const clock=setInterval(()=>{$('#st2').textContent='REC '+mode+' '+((Date.now()-t0)/1000).toFixed(0)+' s'},500);
+ mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ mr.onstop=()=>{clearInterval(tick);clearInterval(clock);stream.getTracks().forEach(t=>t.stop());rec=null;$('#rec').innerHTML='&#9679; Record MP4';
+  const type=mr.mimeType||mt,ext=/mp4/.test(type)?'mp4':'webm',blob=new Blob(chunks,{type}),u=URL.createObjectURL(blob);
+  $('#st2').textContent=ext==='mp4'?'Saved video (MP4)':'This browser cannot encode MP4 - saved as WebM';
+  $('#otitle').textContent='Recorded video ('+ext.toUpperCase()+', '+(blob.size/1048576).toFixed(1)+' MB)';
+  $('#oimg').style.display='none';const v=$('#ovid');v.style.display='';v.src=u;v.play().catch(()=>{});
+  const a=$('#olink');a.href=u;a.download='grid-stretch.'+ext;$('#ov').classList.add('on')};
+ stream.getVideoTracks()[0].addEventListener('ended',()=>{if(mr.state!=='inactive')mr.stop()});
+ mr.start(250);rec=mr;$('#rec').innerHTML='&#9632; Stop recording'}
+$('#rec').onclick=()=>{if(rec&&rec.state!=='inactive')rec.stop();else startRec()};
 
 size();
 window.__gs={P,render,paint,loadFile};
