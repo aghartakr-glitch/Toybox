@@ -10,3 +10,4 @@ Small interactive sites.
 | 4 | [Island Composer](04-island-composer) — pick an island on a pixel map, it becomes a graphic island | [▶ Live](https://aghartakr-glitch.github.io/Toybox/04-island-composer/) |
 | 5 | [Paper Binder](05-paper-binder) — pick paper stocks, punch shapes, bind, export a mockup PNG | [▶ Live](https://aghartakr-glitch.github.io/Toybox/05-paper-binder/) |
 | 6 | [Image Grid Stretch](06-image-grid-stretch) — split an image into labelled cells, smear some pixels, export | [▶ Live](https://aghartakr-glitch.github.io/Toybox/06-image-grid-stretch/) |
+| 7 | [Hand Gesture Cat](07-hand-gesture-cat) — make a fist for picture 1, open your palm for picture 2 | [▶ Live](https://aghartakr-glitch.github.io/Toybox/07-hand-gesture-cat/) |
