@@ -201,6 +201,10 @@ function lum(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&25
 
 /* ---------- render loop ---------- */
 const cv=$('#cv');let pend=false;
+/* saving: artifact viewers block plain download links, so use the viewer's downloads capability when present */
+let dlApi=null,curBlob=null;
+try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{dlApi=d||null}).catch(()=>{})}catch(e){}
+$('#olink').addEventListener('click',e=>{if(!dlApi||!curBlob)return;e.preventDefault();dlApi.save({filename:$('#olink').download,data:curBlob}).then(()=>{$('#st2').textContent='Saved'}).catch(err=>{$('#st2').textContent=(err&&err.code==='declined')?'Save cancelled':'Save failed: '+((err&&err.code)||'unknown')})});
 function render(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;if(!srcImg)return;try{const o=paint(1);cv.width=o.width;cv.height=o.height;cv.getContext('2d').drawImage(o,0,0)}catch(e){console.error(e)}})}
 function size(){const s=$('#stage').getBoundingClientRect();cv.style.maxWidth=(s.width-28)+'px';cv.style.maxHeight=(s.height-28)+'px'}
 addEventListener('resize',size);
@@ -225,7 +229,7 @@ const drop=$('#drop');['dragenter','dragover'].forEach(t=>addEventListener(t,e=>
 addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 function exportAs(type){if(!srcImg)return;const k=+$('#size').value,o=paint(k);let c=o;
  if(type==='image/jpeg'){c=mk(o.width,o.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(o,0,0)}
- c.toBlob(b=>{const u=URL.createObjectURL(b);$('#otitle').textContent='Save image';$('#ovid').style.display='none';$('#ovid').pause();$('#oimg').style.display='';$('#oimg').src=u;const a=$('#olink');a.href=u;a.download='grid-stretch.'+(type==='image/jpeg'?'jpg':'png');$('#ov').classList.add('on')},type,.93)}
+ c.toBlob(b=>{curBlob=b;const u=URL.createObjectURL(b);$('#otitle').textContent='Save image';$('#ovid').style.display='none';$('#ovid').pause();$('#oimg').style.display='';$('#oimg').src=u;const a=$('#olink');a.href=u;a.download='grid-stretch.'+(type==='image/jpeg'?'jpg':'png');$('#ov').classList.add('on')},type,.93)}
 $('#png').onclick=()=>exportAs('image/png');$('#jpg').onclick=()=>exportAs('image/jpeg');
 $('#oclose').onclick=()=>{$('#ov').classList.remove('on');$('#ovid').pause()};
 let autoT=null;$('#auto').onchange=e=>{clearInterval(autoT);if(e.target.checked)autoT=setInterval(()=>{P.seed=Math.floor(Math.random()*99999);render()},1000)};
@@ -243,7 +247,7 @@ async function startRec(){
  const clock=setInterval(()=>{$('#st2').textContent='REC '+mode+' '+((Date.now()-t0)/1000).toFixed(0)+' s'},500);
  mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
  mr.onstop=()=>{clearInterval(tick);clearInterval(clock);stream.getTracks().forEach(t=>t.stop());rec=null;$('#rec').innerHTML='&#9679; Record MP4';
-  const type=mr.mimeType||mt,ext=/mp4/.test(type)?'mp4':'webm',blob=new Blob(chunks,{type}),u=URL.createObjectURL(blob);
+  const type=mr.mimeType||mt,ext=/mp4/.test(type)?'mp4':'webm',blob=new Blob(chunks,{type}),u=URL.createObjectURL(blob);curBlob=blob;
   $('#st2').textContent=ext==='mp4'?'Saved video (MP4)':'This browser cannot encode MP4 - saved as WebM';
   $('#otitle').textContent='Recorded video ('+ext.toUpperCase()+', '+(blob.size/1048576).toFixed(1)+' MB)';
   $('#oimg').style.display='none';const v=$('#ovid');v.style.display='';v.src=u;v.play().catch(()=>{});
