@@ -9,3 +9,4 @@ Small interactive sites.
 | 3 | [Sketch Burst](03-sketch-burst) — sketch on the left, dots grow along it on the right | [▶ Live](https://aghartakr-glitch.github.io/Toybox/03-sketch-burst/) |
 | 4 | [Island Composer](04-island-composer) — pick an island on a pixel map, it becomes a graphic island | [▶ Live](https://aghartakr-glitch.github.io/Toybox/04-island-composer/) |
 | 5 | [Paper Binder](05-paper-binder) — pick paper stocks, punch shapes, bind, export a mockup PNG | [▶ Live](https://aghartakr-glitch.github.io/Toybox/05-paper-binder/) |
+| 6 | [Image Grid Stretch](06-image-grid-stretch) — split an image into labelled cells, smear some pixels, export | [▶ Live](https://aghartakr-glitch.github.io/Toybox/06-image-grid-stretch/) |
