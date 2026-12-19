@@ -4,202 +4,93 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#008080" />
-  <meta name="description" content="A tiny hand gesture experiment. Make a fist or open your palm to change the cat." />
+  <meta name="description" content="Make a fist or open your palm. A cat picture follows your hand." />
   <title>7: Hand Gesture Cat</title>
   <style>
-    :root{--desktop:#008080;--silver:#c0c0c0;--face:#c0c0c0;--ink:#111;--navy:#000080;--white:#fff;--dark:#808080;--deep:#404040;--teal:#007f7f;--green:#008000;--red:#800000}
+    :root{--desk:#008080;--gray:#c0c0c0;--black:#111;--blue:#000080;--white:#fff;--shade:#808080;--deep:#404040;--green:#00a040;--red:#9d1717}
     *{box-sizing:border-box}
-    html,body{min-height:100%;margin:0}
-    body{background:var(--desktop);color:var(--ink);font:13px Tahoma,"MS Sans Serif",Arial,sans-serif;padding:22px;display:flex;align-items:center;justify-content:center}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden}
+    body{background:var(--desk);font:13px Tahoma,"MS Sans Serif",Arial,sans-serif;color:var(--black)}
     button,select{font:inherit;color:inherit}
-    .window{width:min(1080px,100%);background:var(--silver);padding:3px;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:2px 2px 0 #0008}
-    .titlebar{height:29px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:3px 4px 3px 7px;font-weight:bold;letter-spacing:.1px;user-select:none}
-    .title-left{display:flex;align-items:center;gap:7px}.app-icon{width:17px;height:17px;background:#c0c0c0;border:1px solid #fff;display:grid;place-items:center;color:#000080;font-size:11px;font-weight:bold;box-shadow:inset -1px -1px #808080}
-    .win-controls{display:flex;gap:3px}.win-control{width:19px;height:19px;padding:0;background:#c0c0c0;border:1px solid;border-color:#fff #404040 #404040 #fff;font-weight:bold;line-height:16px;text-align:center}
-    .menubar{height:27px;display:flex;align-items:center;gap:20px;padding:0 9px;border-bottom:1px solid #808080}.menubar span u{text-decoration:underline;text-underline-offset:2px}
-    .toolbar{height:42px;display:flex;align-items:center;gap:7px;padding:4px 8px;border-bottom:1px solid #808080}
-    .toolbar-sep{height:25px;border-left:1px solid #808080;border-right:1px solid #fff;margin:0 3px}
-    .bevel{background:var(--silver);border:2px solid;border-color:#fff #404040 #404040 #fff;min-height:27px;padding:4px 12px;cursor:pointer}.bevel:active,.bevel.pressed{border-color:#404040 #fff #fff #404040;padding:5px 11px 3px 13px}.bevel:disabled{color:#777;cursor:default;text-shadow:1px 1px #fff}
-    .toolbar .bevel{min-height:27px;padding:3px 8px}.toolbar .bevel:active{padding:4px 7px 2px 9px}
-    .grow{flex:1}.tiny-label{font-size:11px;color:#444}
-    .content{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:12px;padding:12px;min-height:555px}
-    .group{border:1px solid;border-color:#808080 #fff #fff #808080;padding:10px;position:relative}.group-title{position:absolute;left:8px;top:-8px;background:var(--silver);padding:0 5px;font-size:12px}
-    .picture-group{display:flex;flex-direction:column;min-width:0}.picture-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid;border-color:#404040 #fff #fff #404040;padding:10px;overflow:hidden}
-    .cat-image{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;image-rendering:auto}.picture-meta{display:flex;justify-content:space-between;align-items:center;padding:9px 2px 1px;font-size:12px}.mode-chip{font-weight:bold;color:#000080}
-    .side{display:flex;flex-direction:column;gap:14px;min-width:0}.cam-group{padding-top:13px}.cam-view{height:190px;background:#000;border:2px solid;border-color:#404040 #fff #fff #404040;position:relative;overflow:hidden}.cam-view video,.cam-view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cam-view video{transform:scaleX(-1)}.cam-view canvas{pointer-events:none}.camera-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ddd;text-align:center;line-height:1.5;padding:14px}.cam-view.live .camera-empty{display:none}.live-tag{position:absolute;left:6px;top:6px;background:#000;color:#fff;padding:3px 6px;font:10px "Courier New",monospace;display:none}.cam-view.live .live-tag{display:block}
-    .cam-controls{display:flex;gap:7px;margin-top:9px}.cam-controls .bevel{flex:1}.camera-select{width:100%;margin-top:8px;background:#fff;border:2px solid;border-color:#404040 #fff #fff #404040;padding:4px}
-    .status-line{min-height:52px;margin-top:10px;padding:8px;background:#fff;border:2px solid;border-color:#404040 #fff #fff #404040;display:flex;gap:8px;align-items:flex-start;line-height:1.4}.status-icon{width:16px;height:16px;background:#000080;color:#fff;display:grid;place-items:center;font-weight:bold;flex:none}.status-line.error .status-icon{background:#800000}.status-line.good .status-icon{background:#008000}
-    .help{font-size:11px;line-height:1.5;color:#444;margin:8px 1px 0}.test-row{display:flex;gap:7px}.test-row button{flex:1}
-    .footer{height:25px;border-top:1px solid #808080;padding:4px 8px;display:flex;justify-content:space-between;font-size:11px;color:#333}.sunken{border:1px solid;border-color:#808080 #fff #fff #808080;padding:2px 6px;background:#c0c0c0}
-    .boot-note{margin-top:8px;font-size:11px;color:#444;line-height:1.45}
-    @media(max-width:760px){body{padding:8px;align-items:flex-start}.window{margin:auto}.content{grid-template-columns:1fr;min-height:0}.picture-stage{min-height:330px;max-height:55vh}.side{display:grid;grid-template-columns:1fr}.cam-view{height:220px}.toolbar{gap:4px;padding:4px}.toolbar .bevel{padding-left:5px;padding-right:5px}.content{padding:10px}.menubar{gap:12px}}
+    #cameraLayer{position:fixed;inset:0;background:#064b4b;overflow:hidden}
+    #webcam,#joints{position:absolute;inset:0;width:100%;height:100%}
+    #webcam{object-fit:cover;transform:scaleX(-1);background:#064b4b}
+    #joints{pointer-events:none}
+    #cameraHint{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fff;text-shadow:1px 1px #000;font-size:16px;line-height:1.6;background:linear-gradient(135deg,#006565b8,#003c3ca8)}
+    #cameraLayer.live #cameraHint{display:none}
+    #catFollower{position:fixed;left:50%;top:50%;width:clamp(112px,16vw,184px);aspect-ratio:1;display:none;z-index:2;pointer-events:none;transform:translate(-50%,-50%);will-change:left,top;transition:left .07s linear,top .07s linear;filter:drop-shadow(4px 5px 2px #0008)}
+    #catFollower.visible{display:block;animation:pop .18s ease-out}
+    #catFollower img{display:block;width:100%;height:100%;object-fit:cover;background:#c0c0c0;border:3px solid;border-color:#fff #404040 #404040 #fff;padding:4px;image-rendering:auto}
+    @keyframes pop{from{scale:.78}to{scale:1}}
+    .window{position:fixed;z-index:5;left:18px;top:18px;width:min(330px,calc(100vw - 24px));background:var(--gray);padding:3px;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:3px 4px 0 #0006;user-select:none}
+    .titlebar{height:27px;padding:3px 4px 3px 7px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;display:flex;align-items:center;justify-content:space-between;font-weight:bold;cursor:move}
+    .title-left{display:flex;align-items:center;gap:7px}.icon{width:17px;height:17px;background:#c0c0c0;color:#000080;border:1px solid #fff;display:grid;place-items:center;font-size:11px;font-weight:bold;box-shadow:inset -1px -1px #808080}
+    .title-controls{display:flex;gap:3px}.winbtn{width:19px;height:19px;padding:0;background:#c0c0c0;border:1px solid;border-color:#fff #404040 #404040 #fff;font-weight:bold;line-height:15px;text-align:center}
+    .menu{height:25px;display:flex;gap:17px;align-items:center;padding:0 8px;border-bottom:1px solid #808080}.menu u{text-underline-offset:2px}
+    .inside{padding:10px}.inside.hidden{display:none}.lead{font-size:12px;line-height:1.5;margin:0 0 9px}.buttons{display:flex;gap:6px}.btn{min-height:27px;padding:4px 9px;background:var(--gray);border:2px solid;border-color:#fff #404040 #404040 #fff;cursor:pointer}.btn:active{border-color:#404040 #fff #fff #404040;padding:5px 8px 3px 10px}.btn:disabled{color:#777;text-shadow:1px 1px #fff;cursor:default}.buttons .btn{flex:1}
+    .status{min-height:45px;margin-top:9px;padding:7px;background:#fff;border:2px solid;border-color:#404040 #fff #fff #404040;display:flex;gap:7px;align-items:flex-start;line-height:1.35;font-size:12px}.status.error{color:#680d0d}.status-icon{width:15px;height:15px;display:grid;place-items:center;flex:none;background:#000080;color:#fff;font-weight:bold}.status.error .status-icon{background:var(--red)}.status.good .status-icon{background:#008000}
+    .camera-picker{width:100%;margin-top:8px;padding:4px;background:#fff;border:2px solid;border-color:#404040 #fff #fff #404040}.notes{border-top:1px solid #808080;border-bottom:1px solid #fff;margin-top:9px;padding:7px 1px 5px;color:#333;font-size:11px;line-height:1.45}.gesture-legend{display:flex;justify-content:space-between;font-size:11px;margin-top:8px}.gesture-legend b{font-weight:bold;color:#000080}
+    .window.minimized .menu,.window.minimized .inside{display:none}.window.minimized{width:min(250px,calc(100vw - 24px))}
+    .desktop-status{position:fixed;z-index:4;right:10px;bottom:9px;padding:5px 8px;background:var(--gray);border:2px solid;border-color:#fff #404040 #404040 #fff;font-size:11px;box-shadow:1px 1px 0 #0007}
+    .desktop-status .lamp{display:inline-block;width:8px;height:8px;border-radius:50%;background:#777;margin-right:6px;vertical-align:0}.desktop-status.live .lamp{background:#00b835;box-shadow:0 0 5px #6f9}.desktop-status.error .lamp{background:#c00}
+    @media(max-width:560px){.window{left:9px;top:9px;width:min(310px,calc(100vw - 18px))}.desktop-status{right:7px;bottom:7px}#catFollower{width:clamp(100px,25vw,150px)}}
+    @media(prefers-reduced-motion:reduce){#catFollower{transition:none;animation:none}}
   </style>
 </head>
 <body>
-  <main class="window">
-    <div class="titlebar"><div class="title-left"><span class="app-icon">7</span><span>Hand Gesture Cat</span></div><div class="win-controls" aria-hidden="true"><span class="win-control">_</span><span class="win-control">□</span><span class="win-control">×</span></div></div>
-    <nav class="menubar" aria-label="Application menu"><span><u>F</u>ile</span><span><u>V</u>iew</span><span><u>C</u>amera</span><span><u>H</u>elp</span></nav>
-    <div class="toolbar"><button class="bevel" id="startButton">▶ Start Camera</button><button class="bevel" id="stopButton" disabled>■ Stop</button><span class="toolbar-sep"></span><button class="bevel" id="showFist">Show Fist</button><button class="bevel" id="showPalm">Show Palm</button><span class="grow"></span><span class="tiny-label">TOYBOX ITEM 07</span></div>
-    <div class="content">
-      <section class="group picture-group" aria-label="Cat picture output"><div class="group-title">Picture Preview</div><div class="picture-stage"><img class="cat-image" id="catImage" src="./assets/open-cat.webp" alt="Picture 2: cat with an open mouth" /></div><div class="picture-meta"><span id="gestureLabel">Waiting for a hand...</span><span class="mode-chip" id="photoNumber">PICTURE 02 / 02</span></div></section>
-      <aside class="side">
-        <section class="group cam-group"><div class="group-title">Webcam Monitor</div><div class="cam-view" id="camView"><video id="webcam" autoplay playsinline muted></video><canvas id="skeleton" aria-hidden="true"></canvas><div class="camera-empty" id="cameraEmpty">Camera is off.<br>Press “Start Camera” to begin.</div><span class="live-tag">● LIVE</span></div>
-          <select class="camera-select" id="cameraSelect" aria-label="Select webcam"><option value="">Default camera</option></select>
-          <div class="status-line" id="statusLine" role="status" aria-live="polite"><span class="status-icon" id="statusIcon">i</span><span id="statusText">Ready. Allow camera access when your browser asks.</span></div>
-          <div class="cam-controls"><button class="bevel" id="retryButton">Retry Camera</button><button class="bevel" id="clearButton">Clear Pose</button></div>
-          <p class="help">Keep one hand in view with your palm facing the camera. The green joint map shows the hand landmarks being tracked.</p>
-        </section>
-        <section class="group"><div class="group-title">How to Use</div><p style="margin:5px 1px 10px;line-height:1.55">Make a fist to show picture 1.<br>Open your palm to show picture 2.</p><div class="test-row"><button class="bevel" id="testFist">Test Fist</button><button class="bevel" id="testPalm">Test Palm</button></div><p class="boot-note">Camera images are processed in this browser and are not uploaded.</p></section>
-      </aside>
+  <section id="cameraLayer" aria-label="Live mirrored webcam view">
+    <video id="webcam" autoplay playsinline muted></video>
+    <canvas id="joints" aria-hidden="true"></canvas>
+    <div id="cameraHint">HAND GESTURE CAT<br>Press “Start Camera” and allow webcam access.<br>Then hold one hand in view.</div>
+  </section>
+  <div id="catFollower" aria-live="polite"><img id="catImage" alt="" /></div>
+  <main class="window" id="controlWindow">
+    <div class="titlebar" id="titlebar"><div class="title-left"><span class="icon">7</span><span>Hand Gesture Cat</span></div><div class="title-controls"><button class="winbtn" id="minimize" aria-label="Minimize controls">_</button><span class="winbtn" aria-hidden="true">×</span></div></div>
+    <nav class="menu" aria-label="Application menu"><span><u>F</u>ile</span><span><u>C</u>amera</span><span><u>H</u>elp</span></nav>
+    <div class="inside" id="inside">
+      <p class="lead">Your cat follows your hand.<br>Make a fist for picture 1. Open your palm for picture 2.</p>
+      <div class="buttons"><button class="btn" id="startButton">▶ Start Camera</button><button class="btn" id="stopButton" disabled>■ Stop</button></div>
+      <select class="camera-picker" id="cameraSelect" aria-label="Choose a camera"><option value="">Default camera</option></select>
+      <div class="status" id="status" role="status" aria-live="polite"><span class="status-icon" id="statusIcon">i</span><span id="statusText">Camera is off. Start it to begin tracking.</span></div>
+      <div class="buttons" style="margin-top:8px"><button class="btn" id="retryButton">Retry Tracking</button><button class="btn" id="hideButton">Hide Window</button></div>
+      <div class="gesture-legend"><span>FIST → <b>CAT 1</b></span><span>OPEN PALM → <b>CAT 2</b></span></div>
+      <div class="notes">The green skeleton shows detected hand joints. Video is processed in this browser. Camera access needs HTTPS or localhost.</div>
     </div>
-    <footer class="footer"><span class="sunken" id="footerStatus">Idle</span><span>Hand / Cat Gesture Demo</span></footer>
   </main>
+  <div class="desktop-status" id="desktopStatus"><span class="lamp"></span><span id="desktopText">CAMERA OFF</span></div>
   <script type="module">
-    const VERSION = '0.10.22';
-    const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-    const CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-    const $ = id => document.getElementById(id);
-    const video = $('webcam'), canvas = $('skeleton'), ctx = canvas.getContext('2d');
-    let stream = null, landmarker = null, anim = 0, lastDetect = 0, lastVideoTime = -1;
-    let candidate = '', candidateCount = 0, shown = 'open', starting = false;
-
-    function status(message, type = '') {
-      $('statusText').textContent = message;
-      $('statusLine').className = `status-line ${type}`;
-      $('statusIcon').textContent = type === 'error' ? '!' : type === 'good' ? '✓' : 'i';
-      $('footerStatus').textContent = type === 'error' ? 'Camera error' : type === 'good' ? 'Tracking' : 'Ready';
+    const VERSION='0.10.22';
+    const MODEL='https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+    const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+    const $=id=>document.getElementById(id),video=$('webcam'),canvas=$('joints'),ctx=canvas.getContext('2d');
+    let stream=null,recognizer=null,frame=0,lastDetect=0,lastVideoTime=-1,starting=false,currentGesture='',candidate='',candidateFrames=0,lastHandTime=0,followX=null,followY=null;
+    function setStatus(message,kind=''){$('statusText').textContent=message;$('status').className=`status ${kind}`;$('statusIcon').textContent=kind==='error'?'!':kind==='good'?'✓':'i';$('desktopStatus').className=`desktop-status ${kind==='error'?'error':stream?'live':''}`;$('desktopText').textContent=kind==='error'?'TRACKER ERROR':stream?'CAMERA LIVE':'CAMERA OFF'}
+    function setCat(kind,announce=true){if(kind!=='fist'&&kind!=='palm')return;currentGesture=kind;$('catImage').src=kind==='fist'?'./assets/fist-cat.webp':'./assets/open-cat.webp';$('catImage').alt=kind==='fist'?'Picture 1':'Picture 2';$('catFollower').classList.add('visible');if(announce)setStatus(kind==='fist'?'Fist detected — picture 1 is following your hand.':'Open palm detected — picture 2 is following your hand.','good')}
+    function mapPoint(p){const w=innerWidth,h=innerHeight,vw=video.videoWidth||640,vh=video.videoHeight||480,scale=Math.max(w/vw,h/vh),dw=vw*scale,dh=vh*scale,ox=(w-dw)/2,oy=(h-dh)/2;return{x:w-(ox+p.x*dw),y:oy+p.y*dh}}
+    function renderHand(points){const dpr=Math.max(1,devicePixelRatio||1),w=innerWidth,h=innerHeight;if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.clearRect(0,0,canvas.width,canvas.height);if(!points)return;
+      const scale=Math.max(w/(video.videoWidth||640),h/(video.videoHeight||480)),dw=(video.videoWidth||640)*scale,dh=(video.videoHeight||480)*scale,ox=(w-dw)/2,oy=(h-dh)/2;
+      ctx.save();ctx.scale(-dpr,dpr);ctx.translate(-w,0);ctx.strokeStyle='#45ff76';ctx.lineWidth=3;ctx.lineCap='round';
+      for(const [a,b] of BONES){ctx.beginPath();ctx.moveTo(ox+points[a].x*dw,oy+points[a].y*dh);ctx.lineTo(ox+points[b].x*dw,oy+points[b].y*dh);ctx.stroke()}
+      for(const p of points){ctx.beginPath();ctx.arc(ox+p.x*dw,oy+p.y*dh,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#008000';ctx.lineWidth=1.5;ctx.stroke()}ctx.restore();
+      const palm=[0,5,9,13,17].reduce((a,i)=>({x:a.x+points[i].x/5,y:a.y+points[i].y/5}),{x:0,y:0}),target=mapPoint(palm);followX=followX==null?target.x:followX+(target.x-followX)*.38;followY=followY==null?target.y:followY+(target.y-followY)*.38;$('catFollower').style.left=`${followX}px`;$('catFollower').style.top=`${followY}px`;
     }
-    function showGesture(gesture, announce = true) {
-      if (gesture !== 'fist' && gesture !== 'palm') return;
-      shown = gesture;
-      const fist = gesture === 'fist';
-      $('catImage').src = fist ? './assets/fist-cat.webp' : './assets/open-cat.webp';
-      $('catImage').alt = fist ? 'Picture 1: close-up cat' : 'Picture 2: cat with an open mouth';
-      $('gestureLabel').textContent = fist ? 'FIST DETECTED' : 'OPEN PALM DETECTED';
-      $('photoNumber').textContent = fist ? 'PICTURE 01 / 02' : 'PICTURE 02 / 02';
-      if (announce) status(fist ? 'Fist detected — showing picture 1.' : 'Open palm detected — showing picture 2.', 'good');
-    }
-    function jointAngle(a,b,c) {
-      const u = [a.x-b.x, a.y-b.y, a.z-b.z], v = [c.x-b.x, c.y-b.y, c.z-b.z];
-      const dot = u.reduce((n,x,i)=>n+x*v[i],0);
-      const mag = Math.hypot(...u)*Math.hypot(...v);
-      return Math.acos(Math.max(-1,Math.min(1,dot/(mag||1))))*180/Math.PI;
-    }
-    function classify(lm) {
-      // The PIP angle is less sensitive to hand size and camera distance than fingertip-to-wrist distance.
-      const fingers = [[5,6,8],[9,10,12],[13,14,16],[17,18,20]];
-      const straight = fingers.filter(([mcp,pip,tip]) => jointAngle(lm[mcp],lm[pip],lm[tip]) > 158).length;
-      if (straight >= 3) return 'palm';
-      if (straight <= 1) return 'fist';
-      return '';
-    }
-    function drawHand(landmarks) {
-      const rect = canvas.getBoundingClientRect(), dpr = Math.max(1,window.devicePixelRatio||1);
-      const w = Math.round(rect.width*dpr), h = Math.round(rect.height*dpr);
-      if (canvas.width !== w || canvas.height !== h) { canvas.width=w; canvas.height=h; }
-      ctx.clearRect(0,0,w,h);
-      if (!landmarks) return;
-      const fit=Math.max(rect.width/video.videoWidth,rect.height/video.videoHeight);
-      const drawWidth=video.videoWidth*fit,drawHeight=video.videoHeight*fit;
-      const offsetX=(rect.width-drawWidth)/2,offsetY=(rect.height-drawHeight)/2;
-      const px=p=>p.x*drawWidth+offsetX, py=p=>p.y*drawHeight+offsetY;
-      ctx.save(); ctx.scale(-dpr,dpr); ctx.translate(-rect.width,0);
-      ctx.lineWidth=2; ctx.lineCap='round'; ctx.strokeStyle='#48ff78';
-      for (const [a,b] of CONNECTIONS) { ctx.beginPath();ctx.moveTo(px(landmarks[a]),py(landmarks[a]));ctx.lineTo(px(landmarks[b]),py(landmarks[b]));ctx.stroke(); }
-      for (const p of landmarks) { ctx.beginPath();ctx.arc(px(p),py(p),2.5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#008000';ctx.lineWidth=1.2;ctx.stroke(); }
-      ctx.restore();
-    }
-    async function initLandmarker() {
-      if (landmarker) return landmarker;
-      status('Camera is on. Loading the hand tracker…');
-      const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/+esm`);
-      const files = await vision.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`);
-      const options = {baseOptions:{modelAssetPath:MODEL,delegate:'GPU'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.45};
-      try { landmarker = await vision.HandLandmarker.createFromOptions(files,options); }
-      catch (gpuError) { console.warn('GPU hand tracker unavailable; retrying on CPU.',gpuError); options.baseOptions.delegate='CPU';landmarker=await vision.HandLandmarker.createFromOptions(files,options); }
-      return landmarker;
-    }
-    function errorMessage(error) {
-      if (!window.isSecureContext) return 'Camera access needs HTTPS or localhost. Open the GitHub Pages link or use the included Windows launcher.';
-      if (error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError') return 'Camera permission was blocked. Allow camera access in the address bar, then press Retry Camera.';
-      if (error?.name === 'NotFoundError' || error?.name === 'DevicesNotFoundError') return 'No webcam was found. Connect a camera and press Retry Camera.';
-      if (error?.name === 'NotReadableError' || error?.name === 'TrackStartError') return 'The webcam is busy in another app. Close other camera apps and retry.';
-      if (error?.name === 'OverconstrainedError') return 'This camera does not support the requested video mode. Choose another camera or retry.';
-      if (error?.name === 'SecurityError') return 'The browser blocked camera access in this page. Open the HTTPS GitHub Pages link directly.';
-      return `Camera or hand tracker could not start (${error?.name || 'network error'}). Check camera permission and internet, then retry.`;
-    }
-    async function fillCameraList() {
-      const select=$('cameraSelect'), selected=select.value;
-      try {
-        const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
-        select.replaceChildren(new Option('Default camera',''));
-        devices.forEach((d,i)=>select.add(new Option(d.label||`Camera ${i+1}`,d.deviceId)));
-        if ([...select.options].some(o=>o.value===selected)) select.value=selected;
-      } catch(e) { console.warn('Could not list cameras',e); }
-    }
-    async function startCamera() {
-      if (starting || stream) return;
-      starting=true;$('startButton').disabled=true;$('retryButton').disabled=true;
-      if (!navigator.mediaDevices?.getUserMedia) { status(errorMessage({name:'SecurityError'}),'error');starting=false;$('startButton').disabled=false;$('retryButton').disabled=false;return; }
-      try {
-        const deviceId=$('cameraSelect').value;
-        stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{...(deviceId?{deviceId:{exact:deviceId}}:{facingMode:'user'}),width:{ideal:640},height:{ideal:480}}});
-        video.srcObject=stream;
-        await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject;setTimeout(()=>video.videoWidth?resolve():reject(new Error('Video did not start')),8000)});
-        await video.play();$('camView').classList.add('live');
-        $('stopButton').disabled=false;status('Camera connected. Loading hand tracking…');
-        await fillCameraList();
-        await initLandmarker();
-        $('startButton').textContent='Camera On';
-        status('Show one hand to the camera. Hand joints will appear in green.','good');
-        lastDetect=0;lastVideoTime=-1;candidate='';candidateCount=0;anim=requestAnimationFrame(loop);
-      } catch(error) {
-        console.error(error);
-        const cameraIsLive=!!stream&&video.readyState>=2;
-        if(!cameraIsLive){stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('camView').classList.remove('live');$('stopButton').disabled=true;$('startButton').textContent='Start Camera';}
-        else {$('startButton').textContent='Retry Tracker';$('stopButton').disabled=false;}
-        status(cameraIsLive?`Camera is on, but the hand tracker failed. ${errorMessage(error)}`:errorMessage(error),'error');
-      } finally { starting=false;$('startButton').disabled=!!(stream&&landmarker);$('retryButton').disabled=false; }
-    }
-    async function retryTracker() {
-      if(!stream){return startCamera();}
-      if(starting)return;
-      starting=true;$('startButton').disabled=true;$('retryButton').disabled=true;
-      try{await initLandmarker();$('startButton').textContent='Camera On';status('Show one hand to the camera. Hand joints will appear in green.','good');lastDetect=0;lastVideoTime=-1;candidate='';candidateCount=0;cancelAnimationFrame(anim);anim=requestAnimationFrame(loop);}
-      catch(error){console.error(error);status(`The webcam is connected, but the tracker could not load. ${errorMessage(error)}`,'error');}
-      finally{starting=false;$('startButton').disabled=!!(stream&&landmarker);$('retryButton').disabled=false;}
-    }
-    function loop(now) {
-      if (!stream || !landmarker) return;
-      const ready=video.readyState>=2 && video.currentTime!==lastVideoTime && now-lastDetect>45;
-      if (ready) {
-        lastVideoTime=video.currentTime;lastDetect=now;
-        try {
-          const result=landmarker.detectForVideo(video,now), lm=result.landmarks?.[0];drawHand(lm);
-          const next=lm?classify(lm):'';
-          if (next) { if (next===candidate)candidateCount++;else{candidate=next;candidateCount=1;} if(candidateCount>=4&&next!==shown)showGesture(next); }
-          else { candidate='';candidateCount=0; }
-          if (!lm && $('gestureLabel').textContent==='FIST DETECTED') $('gestureLabel').textContent='Hand not found — move into view';
-          else if (!lm && $('gestureLabel').textContent==='OPEN PALM DETECTED') $('gestureLabel').textContent='Hand not found — move into view';
-        } catch(error) { console.error(error);status('Hand tracker paused. Press Retry Camera to restart.','error');stopCamera(false);return; }
-      }
-      anim=requestAnimationFrame(loop);
-    }
-    function stopCamera(resetStatus=true) {
-      cancelAnimationFrame(anim);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('camView').classList.remove('live');$('stopButton').disabled=true;ctx.clearRect(0,0,canvas.width,canvas.height);
-      $('startButton').textContent='Start Camera';
-      if(resetStatus)status('Camera stopped. Press Start Camera when you are ready.');
-      starting=false;$('startButton').disabled=false;$('retryButton').disabled=false;
-    }
-    $('startButton').addEventListener('click',()=>stream?retryTracker():startCamera());
-    $('retryButton').addEventListener('click',()=>stream?retryTracker():(stopCamera(false),startCamera()));
-    $('stopButton').addEventListener('click',()=>stopCamera());
-    $('cameraSelect').addEventListener('change',()=>{if(stream){stopCamera(false);startCamera();}});
-    $('showFist').addEventListener('click',()=>showGesture('fist',false));$('testFist').addEventListener('click',()=>showGesture('fist',false));
-    $('showPalm').addEventListener('click',()=>showGesture('palm',false));$('testPalm').addEventListener('click',()=>showGesture('palm',false));
-    $('clearButton').addEventListener('click',()=>{candidate='';candidateCount=0;$('gestureLabel').textContent='Waiting for a hand…';status(stream?'Show one hand to the camera.':'Ready. Press Start Camera.');});
-    window.addEventListener('pagehide',()=>stream?.getTracks().forEach(t=>t.stop()));
-    window.addEventListener('resize',()=>{if(stream&&landmarker)drawHand(null);});
+    async function createRecognizer(){if(recognizer)return recognizer;setStatus('Hand tracker is loading. Keep the camera open…');const vision=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/+esm`),files=await vision.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`),options={baseOptions:{modelAssetPath:MODEL,delegate:'GPU'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.35,minHandPresenceConfidence:.35,minTrackingConfidence:.35};try{recognizer=await vision.GestureRecognizer.createFromOptions(files,options)}catch(gpuError){console.warn('GPU setup failed; falling back to CPU.',gpuError);options.baseOptions.delegate='CPU';recognizer=await vision.GestureRecognizer.createFromOptions(files,options)}return recognizer}
+    function explainError(e){if(!isSecureContext)return'Webcam needs a secure page. Open the GitHub Pages link or use run-windows.bat.';if(e?.name==='NotAllowedError'||e?.name==='PermissionDeniedError')return'Camera access was blocked. Allow it in the address bar, then retry.';if(e?.name==='NotFoundError'||e?.name==='DevicesNotFoundError')return'No camera was found. Connect a webcam, then retry.';if(e?.name==='NotReadableError'||e?.name==='TrackStartError')return'Another app may be using the webcam. Close it and retry.';if(e?.name==='OverconstrainedError')return'This camera mode is unavailable. Choose another camera and retry.';return`Could not load the hand tracker (${e?.name||'network error'}). Check your internet connection and retry.`}
+    async function listCameras(){try{const keep=$('cameraSelect').value,devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');$('cameraSelect').replaceChildren(new Option('Default camera',''));devices.forEach((d,i)=>$('cameraSelect').add(new Option(d.label||`Camera ${i+1}`,d.deviceId)));if([...$('cameraSelect').options].some(o=>o.value===keep))$('cameraSelect').value=keep}catch(e){console.warn('Camera list unavailable',e)}}
+    async function startCamera(){if(starting||stream)return;starting=true;$('startButton').disabled=true;$('retryButton').disabled=true;
+      if(!navigator.mediaDevices?.getUserMedia){setStatus(explainError({name:'SecurityError'}),'error');starting=false;$('startButton').disabled=false;$('retryButton').disabled=false;return}
+      try{const deviceId=$('cameraSelect').value,constraints={audio:false,video:{...(deviceId?{deviceId:{exact:deviceId}}:{facingMode:'user'}),width:{ideal:960},height:{ideal:720}}};stream=await navigator.mediaDevices.getUserMedia(constraints);video.srcObject=stream;await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject;setTimeout(()=>video.videoWidth?resolve():reject(new Error('Video did not start')),9000)});await video.play();$('cameraLayer').classList.add('live');$('stopButton').disabled=false;setStatus('Webcam connected. Loading the hand tracker…','good');await listCameras();await createRecognizer();setStatus('Show one hand. The cat will follow its palm.','good');candidate='';candidateFrames=0;lastVideoTime=-1;lastDetect=0;frame=requestAnimationFrame(loop)}
+      catch(e){console.error(e);const cameraReady=!!stream&&video.readyState>=2;if(!cameraReady){stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('cameraLayer').classList.remove('live');$('stopButton').disabled=true;$('desktopStatus').className='desktop-status error';$('desktopText').textContent='CAMERA ERROR'}setStatus(cameraReady?`Webcam is on, but the tracker failed. ${explainError(e)}`:explainError(e),'error')}
+      finally{starting=false;$('startButton').disabled=!!(stream&&recognizer);$('retryButton').disabled=false}}
+    function loop(now){if(!stream||!recognizer)return;if(video.readyState>=2&&video.currentTime!==lastVideoTime&&now-lastDetect>55){lastVideoTime=video.currentTime;lastDetect=now;try{const result=recognizer.recognizeForVideo(video,now),points=result.landmarks?.[0],top=result.gestures?.[0]?.[0],label=top?.categoryName||'';if(points){lastHandTime=now;renderHand(points);if(label==='Closed_Fist'||label==='Open_Palm'){const next=label==='Closed_Fist'?'fist':'palm';if(next===candidate)candidateFrames++;else{candidate=next;candidateFrames=1}if(candidateFrames>=2&&next!==currentGesture)setCat(next)}else{candidate='';candidateFrames=0}}else if(now-lastHandTime>240){renderHand(null);$('catFollower').classList.remove('visible');followX=null;followY=null;candidate='';candidateFrames=0;currentGesture='';if(stream)setStatus('No hand found. Hold your hand closer and fully inside the camera view.')}}catch(e){console.error(e);setStatus(`Tracking stopped (${e?.name||'error'}). Press Retry Tracking.`,'error');cancelAnimationFrame(frame);return}}frame=requestAnimationFrame(loop)}
+    async function retryTracking(){if(!stream)return startCamera();if(starting)return;starting=true;$('retryButton').disabled=true;try{await createRecognizer();candidate='';candidateFrames=0;lastVideoTime=-1;lastDetect=0;setStatus('Show one hand. The cat will follow its palm.','good');cancelAnimationFrame(frame);frame=requestAnimationFrame(loop)}catch(e){console.error(e);setStatus(`Tracker did not load. ${explainError(e)}`,'error')}finally{starting=false;$('retryButton').disabled=false;$('startButton').disabled=!!(stream&&recognizer)}}
+    function stopCamera(){cancelAnimationFrame(frame);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;$('cameraLayer').classList.remove('live');$('catFollower').classList.remove('visible');ctx.clearRect(0,0,canvas.width,canvas.height);$('startButton').disabled=false;$('stopButton').disabled=true;followX=followY=null;currentGesture='';setStatus('Camera stopped. Press Start Camera when you are ready.')}
+    $('startButton').addEventListener('click',()=>stream?retryTracking():startCamera());$('stopButton').addEventListener('click',stopCamera);$('retryButton').addEventListener('click',()=>stream?retryTracking():startCamera());
+    $('cameraSelect').addEventListener('change',async()=>{if(stream){stopCamera();await startCamera()}});
+    $('minimize').addEventListener('click',e=>{e.stopPropagation();$('controlWindow').classList.toggle('minimized')});$('hideButton').addEventListener('click',()=>$('controlWindow').classList.add('minimized'));
+    $('titlebar').addEventListener('dblclick',()=>$('controlWindow').classList.toggle('minimized'));
+    let drag=null;$('titlebar').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=$('controlWindow').getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top};$('titlebar').setPointerCapture(e.pointerId)});$('titlebar').addEventListener('pointermove',e=>{if(!drag)return;const win=$('controlWindow');win.style.left=`${Math.max(0,Math.min(innerWidth-win.offsetWidth,e.clientX-drag.dx))}px`;win.style.top=`${Math.max(0,Math.min(innerHeight-32,e.clientY-drag.dy))}px`});$('titlebar').addEventListener('pointerup',()=>drag=null);
+    window.addEventListener('resize',()=>{if(stream)renderHand(null)});window.addEventListener('pagehide',()=>stream?.getTracks().forEach(t=>t.stop()));
   </script>
 </body>
 </html>
